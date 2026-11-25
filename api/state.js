@@ -1,0 +1,35 @@
+// Vercel serverless function: stores the match script in Upstash Redis (free plan).
+const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const KEY = 'chase_state';
+
+async function redis(cmd) {
+  const r = await fetch(URL_, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + TOKEN },
+    body: JSON.stringify(cmd),
+  });
+  const j = await r.json();
+  if (j.error) throw new Error(j.error);
+  return j.result;
+}
+
+module.exports = async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!URL_ || !TOKEN) return res.status(500).json({ error: 'Redis is not connected to this project' });
+  try {
+    if (req.method === 'GET') {
+      const v = await redis(['GET', KEY]);
+      return res.status(200).json({ state: v ? JSON.parse(v) : null, now: Date.now() });
+    }
+    if (req.method === 'POST') {
+      const b = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+      if (!b || !b.cfg) return res.status(400).json({ error: 'Bad body' });
+      await redis(['SET', KEY, JSON.stringify({ cfg: b.cfg, ctl: b.ctl })]);
+      return res.status(200).json({ ok: true, now: Date.now() });
+    }
+    return res.status(405).json({ error: 'Method not allowed' });
+  } catch (e) {
+    return res.status(500).json({ error: String(e.message || e) });
+  }
+};
