@@ -23,6 +23,9 @@ module.exports = async (req, res) => {
       return res.status(200).json({ state: v ? JSON.parse(v) : null, now: Date.now() });
     }
     if (req.method === 'POST') {
+      const pw = process.env.ADMIN_PASSWORD;
+      if (!pw) return res.status(500).json({ error: 'Set ADMIN_PASSWORD in Vercel, then redeploy' });
+      if (req.headers['x-admin-password'] !== encodeURIComponent(pw)) return res.status(401).json({ error: 'Wrong password' });
       const b = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
       if (!b || !b.cfg) return res.status(400).json({ error: 'Bad body' });
       await redis(['SET', KEY, JSON.stringify({ cfg: b.cfg, ctl: b.ctl })]);
