@@ -36,16 +36,18 @@ function simulate(c,k){
     x={n:'Bowler '+(n+1),b:0,r:0,w:0};bw.push(x);at=n;return x}
   var pt={r:+c.partR||0,b:+c.partB||0},lw=c.lw||'-',lo=String(c.lo||'').split(',').map(function(s){return s.trim()}).filter(Boolean),to=[],last=null,done=false;
   function sw(){var t=st;st=ns;ns=t}
+  var card=[st,ns],ex={wd:0,nb:0,b:0,lb:0},fow=[],ovr=0,whole=false;
   function over(){return (!first1&&runs>=tg)||w>=mw||leg>=max}
   for(var i=0;i<k&&i<E.length;i++){
     if(over())break;
     var e=E[i],ro=e.w.indexOf('ro')===0,wk=e.w;
     if(done){lo=to;to=[];done=false}
-    if(!B||done===null)B=pick();
+    if(!B){B=pick();ovr=0;whole=leg%6===0}
     var legal=!e.x,pen=e.x?1:0,total=pen+e.n+e.by;
     if(free&&wk&&!ro)wk='';
     runs+=total;pt.r+=total;extras+=pen+e.by+(e.x==='wd'?e.n:0);
-    B.r+=pen+e.n;
+    B.r+=pen+e.n;ovr+=pen+e.n;
+    if(e.x==='wd')ex.wd+=1+e.n;if(e.x==='nb')ex.nb++;if(e.by)ex[e.bt]+=e.by;
     if(e.x!=='wd'){st.b++;pt.b++;st.r+=e.n;if(e.n===4)st.f++;if(e.n===6)st.s++}
     if(legal){leg++;B.b++}
     var faced=st,other=ns;
@@ -53,10 +55,12 @@ function simulate(c,k){
     if(wk){
       var out=wk==='ron'?other:faced;w++;if(!ro)B.w++;
       lw=out.n+' '+out.r+'('+out.b+')';
-      if(w<mw){var nb={n:next[qi++]||'New Batter',r:0,b:0,f:0,s:0};if(st===out)st=nb;else ns=nb;pt={r:0,b:0}}}
+      out.how=ro?'run out':({wc:'caught, b ',wl:'lbw b ',ws:'stumped, b ',wh:'hit wicket, b '}[wk]||'b ')+B.n;
+      fow.push(w+'-'+runs+' ('+out.n+', '+ovs(leg)+')');
+      if(w<mw){var nb={n:next[qi++]||'New Batter',r:0,b:0,f:0,s:0};if(st===out)st=nb;else ns=nb;card.push(nb);pt={r:0,b:0}}}
     if(e.x==='nb')free=true;else if(legal)free=false;
     to.push(e.t);last=e;used=i+1;
-    if(legal&&leg%6===0){done=true;sw();prev=B;B=null}
+    if(legal&&leg%6===0){if(whole&&!ovr)B.m=(B.m||0)+1;done=true;sw();prev=B;B=null}
   }
   var shownB=B||prev;if(!shownB){shownB=B=pick()}
   var rem=max-leg,need=tg-runs,res='',won=false,lost=false,p=50,end=over();
@@ -66,7 +70,28 @@ function simulate(c,k){
     if(won){res=c.bat+' WON BY '+wl+(wl===1?' WICKET':' WICKETS');p=100}
     else if(lost){res=need===1?(tot===1?'SUPER OVER TIED':'MATCH TIED'):c.bowl+' WON BY '+(need-1)+(need===2?' RUN':' RUNS');p=0}
     else{var rr=need/rem*6;p=need>rem*7?0:Math.round(100/(1+Math.exp(-((8.5-rr)*.7+(wl-(mw===2?1:4))*.12))));p=Math.max(1,Math.min(99,p))}}
-  return{first:first1,runs:runs,w:w,leg:leg,need:Math.max(0,need),rem:rem,res:res,p:p,st:st,ns:ns,B:shownB,pt:pt,lw:lw,lo:lo,to:to,last:last,tg:tg,tot:tot,free:free&&!end,extras:extras,mw:mw,end:end,used:used,
+  return{first:first1,runs:runs,w:w,leg:leg,need:Math.max(0,need),rem:rem,res:res,p:p,st:st,ns:ns,B:shownB,pt:pt,lw:lw,lo:lo,to:to,last:last,tg:tg,tot:tot,free:free&&!end,extras:extras,mw:mw,card:card,ex:ex,fow:fow,bw:bw,end:end,used:used,
     proj:leg?Math.round(runs/leg*max):0}
 }
-if(typeof module!=='undefined')module.exports={simulate:simulate,parseBall:parseBall};
+// Full batting and bowling card for the current innings.
+function scorecard(c,k){
+  var s=simulate(c,k),xi=String(c.xiA||'').split('\n').map(function(n){return n.trim()}).filter(Boolean),seen={};
+  var before=c.start==='full'?[]:xi.slice(0,+c.wk||0);
+  var rows=before.map(function(n){seen[n]=1;return[n,'out before start','-','-','-','-']});
+  s.card.forEach(function(p){seen[p.n]=1;rows.push([p.n,p.how||'not out',p.r,p.b,p.f,p.s])});
+  return{team:c.bat,opp:c.bowl,tot:s.tot,runs:s.runs,w:s.w,ov:ovs(s.leg),cap:c.capA||'',ocap:c.capB||'',rows:rows,
+    dnb:xi.filter(function(n){return !seen[n]}),ex:s.ex,fow:s.fow,partial:c.start!=='full',
+    bowl:s.bw.filter(function(b){return b.b||b.r}).map(function(b){return[b.n,ovs(b.b),b.m||0,b.r,b.w,b.b?(b.r*6/b.b).toFixed(2):'-']})}}
+if(typeof module!=='undefined')module.exports={scorecard:scorecard,simulate:simulate,parseBall:parseBall};
+// Ball index and break state at a given time.
+function position(c,ctl,now){
+  var n=balls(c).length,cl=function(v){return Math.max(0,Math.min(n,v||0))};
+  if(ctl.brk)return{k:cl(ctl.idx),brk:ctl.brk,left:ctl.until-now};
+  if(ctl.mode!=='play')return{k:cl(ctl.idx)};
+  var iv=Math.max(1,+c.iv||6)*1000,el=Math.max(0,now-ctl.t0),v=ctl.i0+Math.floor(el/iv);
+  if(String(c.drinks)==='1'&&c.tot>=10&&c.start==='full'){
+    var h=0;while(h<n&&simulate(c,h).leg<c.tot*3)h++;
+    if(h>ctl.i0&&h<n){var from=(h-ctl.i0)*iv+4000,len=(+c.brkMin||3)*60000;
+      if(el<from)v=Math.min(v,h);else if(el<from+len)return{k:h,brk:'drinks',left:from+len-el};else v=ctl.i0+Math.floor((el-len)/iv)}}
+  return{k:cl(v)}}
+if(typeof module!=='undefined')module.exports.position=position;
