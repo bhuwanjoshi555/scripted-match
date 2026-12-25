@@ -1,6 +1,6 @@
 # Scripted chase overlay (Vercel)
 
-Files: `public/index.html` (overlay + control panel), `api/state.js` (saves the script), `package.json`.
+Files: `public/index.html` (control panel), `public/overlay.html` (OBS), `public/engine.js` (match rules), `api/state.js` (saves the script), `package.json`.
 
 ## Deploy (free)
 1. Put this folder in a GitHub repository (or run `npx vercel` inside it).
@@ -13,6 +13,6 @@ Files: `public/index.html` (overlay + control panel), `api/state.js` (saves the 
 ## Use
 - Control panel: `https://YOUR-PROJECT.vercel.app/`
 - OBS Browser source: `https://YOUR-PROJECT.vercel.app/overlay.html`, 1366 x 768
-- Pick a preset or fill in the fields, write the script, enter the password, press Save, then Run.
+- Choose innings, match length and start point, fill in the fields, write the script, enter the password, press Save, then Run.
 
 The overlay checks the server about every 1.5 seconds while open (the panel preview does too). Check your Upstash free limits.

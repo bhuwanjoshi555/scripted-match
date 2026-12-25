@@ -1,53 +1,96 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chase control panel</title>
+<title>Match control panel</title>
 <style>
 *{box-sizing:border-box}body{margin:0 auto;max-width:900px;padding:16px;background:#0e1524;color:#e8edf8;font:15px/1.4 Verdana,sans-serif}
 iframe{display:block;width:100%;aspect-ratio:1366/768;border:0;background:#1c2438}
 button,input,textarea,select{font:inherit;color:inherit;background:#18223a;border:1px solid #3a4a70;border-radius:6px;padding:8px}
-input,textarea,select{width:100%}button{cursor:pointer}.p{background:#2d6be0}
-.bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.bar select,.bar input{width:auto}
+input,textarea{width:100%}button{cursor:pointer}.p,button[aria-pressed=true]{background:#2d6be0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}.bar input{width:auto}
 .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 label{display:block;font-size:12px;color:#a9b5d0;margin-top:8px}textarea{min-height:110px;font-family:monospace}
+#chk{white-space:pre-line;margin:8px 0}h3{margin:20px 0 4px;font-size:16px}[hidden]{display:none!important}
 </style></head><body>
 <h2>Control panel</h2>
+<div class="bar" id="inn"></div><div class="bar" id="tot"></div><div class="bar" id="start"></div>
 <iframe src="overlay.html" title="Overlay preview"></iframe>
 <div class="bar"><button class="p" data-a="run">▶ Run</button><button data-a="pause">Pause</button><button data-a="prev">Back one ball</button><button data-a="next">Next ball</button><button data-a="reset">Reset</button></div>
 <div id="stat" role="status"></div>
-<div class="bar"><select id="preset"><option value="">Load a preset…</option><option value="full">Full T20 chase</option><option value="l5">Last 5 overs</option><option value="l2">Last 2 overs</option></select>
-<button class="p" id="save">Save</button><input id="pw" type="password" placeholder="Admin password"></div>
-<label>Script (one over per line is easiest). Use 0 1 2 3 4 6 W Wd Nb</label><textarea id="script" data-k="script"></textarea>
+<div class="bar"><button class="p" id="save">Save</button><input id="pw" type="password" placeholder="Admin password"><button id="chase" hidden>Set up the chase from this innings</button></div>
+<h3>Script</h3>
+<div class="bar" id="keys"></div>
+<textarea id="script" data-k="script" aria-label="Script"></textarea>
+<label>Join with + for combinations: Nb+4, Wd+2, B1, Lb1, RO+1 (run out after 1 run), RON (non-striker run out), Wd+Ws (stumped off a wide). Wb bowled, Wc caught, Wl LBW, Ws stumped, Wh hit wicket.</label>
 <div id="chk"></div>
-<label>Bowlers, one per line in bowling order: name, overs so far, runs, wickets. The list repeats.</label><textarea id="bowlers" data-k="bowlers"></textarea>
-<div class="g" id="forms"></div>
+<h3>Teams and players</h3><div class="g" id="team"></div>
+<label>Bowlers, one per line in bowling order: name, overs so far, runs, wickets</label><textarea id="bowlers" data-k="bowlers"></textarea>
+<div id="posbox"><h3>Match position at the start</h3><div class="g" id="pos"></div></div>
 <p>OBS Browser source (1366 × 768): <code id="ol"></code></p>
+<script src="engine.js"></script>
 <script>
-var F={bat:'Batting team',bowl:'Bowling team',target:'Target',tot:'Total overs',fs:'First innings score',fo:'First innings overs',runs:'Runs now',wk:'Wickets down',ov:'Overs bowled',iv:'Seconds per ball',stN:'Striker',stR:'Striker runs',stB:'Striker balls',stF:'Striker 4s',stS:'Striker 6s',nsN:'Non-striker',nsR:'Non-striker runs',nsB:'Non-striker balls',nsF:'Non-striker 4s',nsS:'Non-striker 6s',partR:'Partnership runs',partB:'Partnership balls',lw:'Last wicket',lo:'Last over (comma)',qu:'Next batters (comma)'};
-var BASE={bat:'Team A',bowl:'Team B',target:181,tot:20,fs:'180-6',fo:'20.0',iv:6,stN:'Batter 1',stR:0,stB:0,stF:0,stS:0,nsN:'Batter 2',nsR:0,nsB:0,nsF:0,nsS:0,partR:0,partB:0,lw:'-',lo:'',qu:'Batter 3, Batter 4, Batter 5, Batter 6, Batter 7, Batter 8, Batter 9, Batter 10, Batter 11',script:'1,4,0,2,1,6'};
-function bl(o){return o.map(function(v,i){return 'Bowler '+(i+1)+', '+v}).join('\n')}
-var P={full:{runs:0,wk:0,ov:'0.0',bowlers:bl(['0,0,0','0,0,0','0,0,0','0,0,0','0,0,0'])},
-l5:{runs:130,wk:4,ov:'15.0',stR:32,stB:24,nsR:18,nsB:14,partR:40,partB:30,bowlers:bl(['2,18,1','3,24,1','2,20,0','3,26,1','3,22,0'])},
-l2:{runs:158,wk:6,ov:'18.0',stR:41,stB:27,nsR:9,nsB:6,partR:21,partB:13,bowlers:bl(['3,27,1','3,30,2'])}};
+var TEAM={bat:'Batting team',bowl:'Bowling team',iv:'Seconds per ball',stN:'Opening striker / striker',nsN:'Non-striker',qu:'Next batters (comma)'};
+var CH={target:'Target',fs:'First innings score',fo:'First innings overs'};
+var POS={runs:'Runs now',wk:'Wickets down',ov:'Overs bowled',stR:'Striker runs',stB:'Striker balls',stF:'Striker 4s',stS:'Striker 6s',nsR:'Non-striker runs',nsB:'Non-striker balls',nsF:'Non-striker 4s',nsS:'Non-striker 6s',partR:'Partnership runs',partB:'Partnership balls',lw:'Last wicket',lo:'Last over (comma)'};
+var TG={1:13,5:56,10:101,20:181},SAMPLE=['1,0,4,1,2,1','0,1,1,6,0,1','2,1,W,0,4,1'];
 var $=function(i){return document.getElementById(i)},cfg,ctl={mode:'idle',idx:0},off=0,dirty=false,loaded=false;
-function preset(n){return Object.assign({},BASE,P[n])}
-Object.keys(F).forEach(function(k){var l=document.createElement('label');l.textContent=F[k];var i=document.createElement('input');i.dataset.k=k;l.appendChild(i);$('forms').appendChild(l)});
-function tokens(){return String(cfg.script).split(/[\s,]+/).filter(Boolean)}
-function valid(){return tokens().filter(function(x){return /^([012346]|w|wd|nb)$/i.test(x)})}
-function check(){var v=valid(),bad=tokens().length-v.length,L=v.filter(function(x){return !/^(wd|nb)$/i.test(x)}).length,o=String(cfg.ov).split('.'),left=cfg.tot*6-((+o[0]||0)*6+(+o[1]||0));
-$('chk').textContent=L+' legal balls scripted, '+left+' left in the innings.'+(bad?' '+bad+' invalid entries ignored.':'')+(L<left?' The match may not finish: add more balls.':'')}
-function show(){document.querySelectorAll('[data-k]').forEach(function(i){i.value=cfg[i.dataset.k]});check()}
-document.addEventListener('input',function(e){var k=e.target.dataset.k;if(k){cfg[k]=e.target.value;dirty=true;check();$('stat').textContent='Unsaved changes'}});
-$('preset').onchange=function(){if(this.value&&confirm('Replace all fields with this preset?')){cfg=preset(this.value);ctl={mode:'idle',idx:0};dirty=true;show();$('stat').textContent='Preset loaded. Press Save.'}this.value=''};
+function starts(t){return ['full'].concat(t>2?['l2']:[],t>5?['l5']:[])}
+function names(n){var a=[];for(var i=1;i<=n;i++)a.push('Bowler '+i);return a}
+function preset(inn,tot,start,keep){
+  var left=start==='l2'?2:start==='l5'?5:tot,done=tot-left,q=quota(tot),n=Math.max(1,Math.min(6,Math.ceil(tot/q)));
+  var c={inn:inn,tot:tot,start:start,bat:'Team A',bowl:'Team B',iv:6,target:TG[tot],fs:(TG[tot]-1)+(tot===1?'-1':'-6'),fo:tot+'.0',runs:0,wk:0,ov:done+'.0',stN:'Batter 1',stR:0,stB:0,stF:0,stS:0,nsN:'Batter 2',nsR:0,nsB:0,nsF:0,nsS:0,partR:0,partB:0,lw:'-',lo:'',qu:'Batter 3, Batter 4, Batter 5, Batter 6, Batter 7, Batter 8, Batter 9, Batter 10, Batter 11'};
+  if(keep)['bat','bowl','iv','stN','nsN'].forEach(function(k){c[k]=keep[k]});
+  if(keep&&+keep.tot!==1)c.qu=keep.qu;
+  if(tot===1)c.qu=String(c.qu).split(',')[0];
+  var figs=names(n).map(function(){return{o:0,r:0,w:0}});
+  for(var i=0;i<done;i++){var f=figs[i%n];f.o++;f.r+=8}
+  if(done){c.runs=done*8;c.wk=Math.min(6,Math.floor(done/3));c.stR=24;c.stB=18;c.nsR=11;c.nsB=9;c.partR=20;c.partB=15}
+  c.bowlers=names(n).map(function(x,i){return x+', '+figs[i].o+', '+figs[i].r+', '+figs[i].w}).join('\n');
+  var s=[];for(i=0;i<left;i++)s.push(SAMPLE[i%3]);c.script=s.join('\n');return c}
+function fields(box,o){Object.keys(o).forEach(function(k){var l=document.createElement('label');l.textContent=o[k];l.dataset.f=k;var i=document.createElement('input');i.dataset.k=k;l.appendChild(i);$(box).appendChild(l)})}
+fields('team',TEAM);fields('team',CH);fields('pos',POS);
+function choices(box,title,list,cur,fn){var d=$(box);d.textContent=title+' ';list.forEach(function(o){var b=document.createElement('button');b.textContent=o[1];b.setAttribute('aria-pressed',String(o[0])===String(cur));b.onclick=function(){if(String(o[0])!==String(cur))fn(o[0])};d.appendChild(b)})}
+function change(inn,tot,start){if(!confirm('Switch format? The script, scores and bowler figures will be replaced.'))return;
+  cfg=preset(inn,tot,start,cfg);ctl={mode:'idle',idx:0};dirty=true;show();$('stat').textContent='Format changed. Press Save.'}
+function layout(){
+  var i=String(cfg.inn),t=+cfg.tot;
+  choices('inn','Innings:',[['1','1st innings'],['2','Chase']],i,function(v){change(v,t,'full')});
+  choices('tot','Match:',[1,5,10,20].map(function(n){return[n,n===1?'1-1 over (Super Over)':n+'-'+n+' over']}),t,function(v){change(i,v,'full')});
+  var names={full:'Whole chase',l2:'Last 2 overs',l5:'Last 5 overs'};
+  choices('start','Start from:',starts(t).map(function(s){return[s,names[s]]}),cfg.start,function(v){change(i,t,v)});
+  $('start').hidden=i==='1';$('posbox').hidden=cfg.start==='full';
+  Object.keys(CH).forEach(function(k){document.querySelector('[data-f='+k+']').hidden=i==='1'})}
+function check(){
+  var T=tokens(cfg),bad=T.filter(function(x){return !parseBall(x)}),E=balls(cfg),s=simulate(cfg,E.length),q=quota(+cfg.tot),m=[];
+  m.push(s.end?'Script ends: '+s.runs+'-'+s.w+' in '+ovs(s.leg)+' overs. '+s.res:'Script is short: '+s.runs+'-'+s.w+', '+s.rem+' balls still to be written.');
+  if(s.used<E.length)m.push((E.length-s.used)+' balls after the innings ends will be ignored.');
+  if(bad.length)m.push('Not recognised and skipped: '+bad.join(', '));
+  m.push('Maximum '+q+(q>1?' overs':' over')+' per bowler, and nobody bowls two overs in a row.');
+  String(cfg.bowlers).split('\n').forEach(function(l){var p=l.split(',');if(pb(p[1])>q*6)m.push(p[0]+' is already over the limit.')});
+  if(pb(cfg.ov)>=cfg.tot*6)m.push('Overs bowled must be less than '+cfg.tot+'.');
+  if(cfg.wk>s.mw-1)m.push('Wickets down must be '+(s.mw-1)+' or fewer.');
+  if(+cfg.tot===1)m.push('Super Over: 2 wickets end the innings, so only 3 batters are needed. If the scores are level, play another Super Over.');
+  if(String(cfg.inn)==='2'&&+cfg.runs>=+cfg.target)m.push('Runs now must be below the target.');
+  $('chk').textContent=m.join('\n');$('chase').hidden=!(String(cfg.inn)==='1'&&s.end)}
+function show(){document.querySelectorAll('[data-k]').forEach(function(i){i.value=cfg[i.dataset.k]});layout();check()}
+function edited(){dirty=true;check();$('stat').textContent='Unsaved changes'}
+document.addEventListener('input',function(e){var k=e.target.dataset.k;if(k){cfg[k]=e.target.value;edited()}});
+['0','1','2','3','4','6','Wd','Nb','B1','Lb1','Wb','Wc','Wl','Ws','RO','+','Undo'].forEach(function(t){var b=document.createElement('button');b.textContent=t;b.onclick=function(){var s=String(cfg.script).replace(/[\s,]+$/,'');
+  if(t==='Undo')s=s.replace(/[^\s,]+$/,'').replace(/[\s,]+$/,'');else if(t==='+')s+='+';else s+=(!s||/\+$/.test(s)?'':',')+t;
+  cfg.script=$('script').value=s;edited()};$('keys').appendChild(b)});
+$('chase').onclick=function(){var s=simulate(cfg,balls(cfg).length);if(!confirm('Set up the chase of '+(s.runs+1)+'? Teams swap and the script is replaced.'))return;
+  var c=preset('2',+cfg.tot,'full');c.bat=cfg.bowl;c.bowl=cfg.bat;c.iv=cfg.iv;c.target=s.runs+1;c.fs=s.runs+'-'+s.w;c.fo=ovs(s.leg);c.script='';
+  cfg=c;ctl={mode:'idle',idx:0};dirty=true;show();$('stat').textContent='Chase ready. Add player names and the script, then Save.'};
 function now(){return Date.now()+off}
-function K(){var n=valid().length,k=ctl.idx||0;if(ctl.mode==='play')k=ctl.i0+Math.max(0,Math.floor((now()-ctl.t0)/(Math.max(1,+cfg.iv||6)*1000)));return Math.max(0,Math.min(n,k))}
+function K(){var n=balls(cfg).length,k=ctl.idx||0;if(ctl.mode==='play')k=ctl.i0+Math.max(0,Math.floor((now()-ctl.t0)/(Math.max(1,+cfg.iv||6)*1000)));return Math.max(0,Math.min(n,k))}
 function push(c,msg){if(!loaded){$('stat').textContent='Not connected to the server yet. Reload the page.';return}
-fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':encodeURIComponent($('pw').value)},body:JSON.stringify({cfg:cfg,ctl:c})}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error);ctl=c;dirty=false;$('stat').textContent=msg})}).catch(function(e){$('stat').textContent='Not saved: '+e.message})}
-$('save').onclick=function(){var c=ctl.mode==='play'?{mode:'play',idx:K(),i0:K(),t0:now()}:ctl;push(c,'Saved')};
-document.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var a=b.dataset.a,k=K(),c={mode:'idle',idx:k};
-if(a==='run'){if(k>=valid().length)k=0;c={mode:'play',idx:k,i0:k,t0:now()+2000}}
-if(a==='next')c.idx=Math.min(valid().length,k+1);if(a==='prev')c.idx=Math.max(0,k-1);if(a==='reset')c.idx=0;
-push(c,a==='run'?'Running':'Ball '+c.idx)}});
+  fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':encodeURIComponent($('pw').value)},body:JSON.stringify({cfg:cfg,ctl:c})}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error);ctl=c;dirty=false;$('stat').textContent=msg})}).catch(function(e){$('stat').textContent='Not saved: '+e.message})}
+$('save').onclick=function(){var k=K();push(ctl.mode==='play'?{mode:'play',idx:k,i0:k,t0:now()}:ctl,'Saved')};
+document.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var a=b.dataset.a,n=balls(cfg).length,k=K(),c={mode:'idle',idx:k};
+  if(a==='run'){if(k>=n)k=0;c={mode:'play',idx:k,i0:k,t0:now()+2000}}
+  if(a==='next')c.idx=Math.min(n,k+1);if(a==='prev')c.idx=Math.max(0,k-1);if(a==='reset')c.idx=0;
+  push(c,a==='run'?'Running':'Ball '+c.idx)}});
 $('ol').textContent=location.origin+'/overlay.html';
-cfg=preset('l2');show();
-var t=Date.now();fetch('/api/state',{cache:'no-store'}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error);off=d.now-(t+Date.now())/2;loaded=true;if(d.state&&d.state.cfg.bowlers!==undefined&&!dirty){cfg=d.state.cfg;ctl=d.state.ctl;show()}})}).catch(function(e){$('stat').textContent='Cannot reach the server: '+e.message});
+cfg=preset('2',20,'full');show();
+var t=Date.now();fetch('/api/state',{cache:'no-store'}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error);off=d.now-(t+Date.now())/2;loaded=true;
+  if(d.state&&d.state.cfg.bowlers!==undefined&&!dirty){cfg=d.state.cfg;cfg.inn=cfg.inn||'2';cfg.start=cfg.start||(pb(cfg.ov)?(cfg.tot*6-pb(cfg.ov)>12?'l5':'l2'):'full');ctl=d.state.ctl;show()}})}).catch(function(e){$('stat').textContent='Cannot reach the server: '+e.message});
 </script></body></html>

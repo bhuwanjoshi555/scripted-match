@@ -1,0 +1,72 @@
+// Match rules, shared by the overlay and the control panel.
+function pb(s){var a=String(s==null?0:s).split('.');return (+a[0]||0)*6+(+a[1]||0)}
+function ovs(b){return Math.floor(b/6)+'.'+b%6}
+function quota(tot){return Math.ceil(tot/5)}
+// Delivery codes joined with +, e.g. 4, Wd+2, Nb+4, Lb1, Wc, RO+1, Wd+Ws
+function parseBall(tok){
+  var e={x:'',n:0,by:0,bt:'',w:'',t:''},seen={},p=String(tok).toLowerCase().split('+');
+  for(var i=0;i<p.length;i++){var s=p[i],m,kind;
+    if(s==='wd'||s==='nb'){kind='x';e.x=s}
+    else if(/^[0-7]$/.test(s)){kind='n';e.n=+s}
+    else if(m=/^(b|lb)([1-7])$/.exec(s)){kind='by';e.bt=m[1];e.by=+m[2]}
+    else if(/^(w[bclsh]?|ron?)$/.test(s)){kind='w';e.w=s}
+    else return null;
+    if(seen[kind])return null;seen[kind]=1}
+  var ro=e.w.indexOf('ro')===0;
+  if(e.w&&!ro&&(e.n||e.by))return null;
+  if(e.x==='wd'&&(e.by||(e.w&&!ro&&e.w!=='ws'&&e.w!=='wh')))return null;
+  if(e.x==='nb'&&e.w&&!ro)return null;
+  if(e.n&&e.by)return null;
+  e.t=p.map(function(s){return s.charAt(0).toUpperCase()+s.slice(1)}).join('+').replace(/^Ro(n?)/,function(a,n){return 'RO'+n.toUpperCase()}).replace(/\+Ro(n?)/,function(a,n){return '+RO'+n.toUpperCase()});
+  return e}
+function tokens(c){return String(c.script||'').split(/[\s,]+/).filter(Boolean)}
+function balls(c){return tokens(c).map(parseBall).filter(Boolean)}
+function simulate(c,k){
+  var E=balls(c),first1=String(c.inn)==='1',tot=(+c.tot||20),max=tot*6,q=quota(tot),mw=tot===1?2:10,tg=+c.target||0;
+  var runs=+c.runs||0,w=+c.wk||0,leg=pb(c.ov),qi=0,used=0,free=false,extras=0;
+  var next=String(c.qu||'').split(',').map(function(s){return s.trim()}).filter(Boolean);
+  function man(p,d){return{n:c[p+'N']||d,r:+c[p+'R']||0,b:+c[p+'B']||0,f:+c[p+'F']||0,s:+c[p+'S']||0}}
+  var st=man('st','Batter 1'),ns=man('ns','Batter 2');
+  var bw=String(c.bowlers||'').split('\n').filter(function(l){return l.trim()}).map(function(l){var p=l.split(',');return{n:p[0].trim(),b:pb(p[1]),r:+p[2]||0,w:+p[3]||0}});
+  var B=null,prev=null,at=-1;
+  function pick(){
+    var n=bw.length,i,j,x;
+    if(B===null&&leg%6)for(i=0;i<n;i++)if(bw[i].b%6===leg%6&&bw[i].b<q*6){at=i;return bw[i]}
+    for(j=1;j<=n;j++){i=(at+j)%n;x=bw[i];if(x!==prev&&x.b<q*6){at=i;return x}}
+    x={n:'Bowler '+(n+1),b:0,r:0,w:0};bw.push(x);at=n;return x}
+  var pt={r:+c.partR||0,b:+c.partB||0},lw=c.lw||'-',lo=String(c.lo||'').split(',').map(function(s){return s.trim()}).filter(Boolean),to=[],last=null,done=false;
+  function sw(){var t=st;st=ns;ns=t}
+  function over(){return (!first1&&runs>=tg)||w>=mw||leg>=max}
+  for(var i=0;i<k&&i<E.length;i++){
+    if(over())break;
+    var e=E[i],ro=e.w.indexOf('ro')===0,wk=e.w;
+    if(done){lo=to;to=[];done=false}
+    if(!B||done===null)B=pick();
+    var legal=!e.x,pen=e.x?1:0,total=pen+e.n+e.by;
+    if(free&&wk&&!ro)wk='';
+    runs+=total;pt.r+=total;extras+=pen+e.by+(e.x==='wd'?e.n:0);
+    B.r+=pen+e.n;
+    if(e.x!=='wd'){st.b++;pt.b++;st.r+=e.n;if(e.n===4)st.f++;if(e.n===6)st.s++}
+    if(legal){leg++;B.b++}
+    var faced=st,other=ns;
+    if((e.n+e.by)%2)sw();
+    if(wk){
+      var out=wk==='ron'?other:faced;w++;if(!ro)B.w++;
+      lw=out.n+' '+out.r+'('+out.b+')';
+      if(w<mw){var nb={n:next[qi++]||'New Batter',r:0,b:0,f:0,s:0};if(st===out)st=nb;else ns=nb;pt={r:0,b:0}}}
+    if(e.x==='nb')free=true;else if(legal)free=false;
+    to.push(e.t);last=e;used=i+1;
+    if(legal&&leg%6===0){done=true;sw();prev=B;B=null}
+  }
+  var shownB=B||prev;if(!shownB){shownB=B=pick()}
+  var rem=max-leg,need=tg-runs,res='',won=false,lost=false,p=50,end=over();
+  if(first1){if(end)res='INNINGS OVER • TARGET '+(runs+1)}
+  else{won=need<=0;lost=!won&&end;
+    var wl=mw-w;
+    if(won){res=c.bat+' WON BY '+wl+(wl===1?' WICKET':' WICKETS');p=100}
+    else if(lost){res=need===1?(tot===1?'SUPER OVER TIED':'MATCH TIED'):c.bowl+' WON BY '+(need-1)+(need===2?' RUN':' RUNS');p=0}
+    else{var rr=need/rem*6;p=need>rem*7?0:Math.round(100/(1+Math.exp(-((8.5-rr)*.7+(wl-(mw===2?1:4))*.12))));p=Math.max(1,Math.min(99,p))}}
+  return{first:first1,runs:runs,w:w,leg:leg,need:Math.max(0,need),rem:rem,res:res,p:p,st:st,ns:ns,B:shownB,pt:pt,lw:lw,lo:lo,to:to,last:last,tg:tg,tot:tot,free:free&&!end,extras:extras,mw:mw,end:end,used:used,
+    proj:leg?Math.round(runs/leg*max):0}
+}
+if(typeof module!=='undefined')module.exports={simulate:simulate,parseBall:parseBall};
