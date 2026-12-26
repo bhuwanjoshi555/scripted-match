@@ -22,6 +22,7 @@ label{display:block;font-size:12px;color:#a9b5d0;margin-top:8px}textarea{min-hei
 <h3>Script</h3>
 <div class="bar" id="keys"></div>
 <textarea id="script" data-k="script" aria-label="Script"></textarea>
+<label>One over per line: over number - balls - bowler name. Example: 1 - 1,0,4,1,0,1 - Bumrah</label>
 <label>Join with + for combinations: Nb+4, Wd+2, B1, Lb1, RO+1 (run out after 1 run), RON (non-striker run out), Wd+Ws (stumped off a wide). Wb bowled, Wc caught, Wl LBW, Ws stumped, Wh hit wicket.</label>
 <div id="box2"><h3>2nd innings script (write it now)</h3><textarea data-k="script2" aria-label="2nd innings script"></textarea>
 <label>2nd innings bowlers (from the team batting first), one name per line in bowling order</label><textarea data-k="bowlers2" style="min-height:60px"></textarea></div>
@@ -90,6 +91,10 @@ function check(){
   m.push(s.end?'Script ends: '+s.runs+'-'+s.w+' in '+ovs(s.leg)+' overs. '+s.res:'Script is short: '+s.runs+'-'+s.w+', '+s.rem+' balls still to be written.');
   if(s.used<E.length)m.push((E.length-s.used)+' balls after the innings ends will be ignored.');
   if(bad.length)m.push('Not recognised and skipped: '+bad.join(', '));
+  var L=overs(cfg);L.forEach(function(o,j){var legal=o.toks.filter(function(t){var e=parseBall(t);return e&&!e.x}).length,label='Over '+(o.no||j+1);
+    if((o.no||o.name)&&j<L.length-1&&legal!==6)m.push(label+' has '+legal+' legal balls, it needs 6.');
+    if(o.name&&j&&L[j-1].name.toLowerCase()===o.name.toLowerCase())m.push(label+': '+o.name+' also bowled the over before.')});
+  s.bw.forEach(function(x){if(x.b>q*6)m.push(x.n+' bowls more than '+q+' overs.')});
   m.push('Maximum '+q+(q>1?' overs':' over')+' per bowler, and nobody bowls two overs in a row.');
   String(cfg.bowlers).split('\n').forEach(function(l){var p=l.split(',');if(pb(p[1])>q*6)m.push(p[0]+' is already over the limit.')});
   if(pb(cfg.ov)>=cfg.tot*6)m.push('Overs bowled must be less than '+cfg.tot+'.');

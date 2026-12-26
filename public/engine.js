@@ -19,8 +19,13 @@ function parseBall(tok){
   if(e.n&&e.by)return null;
   e.t=p.map(function(s){return s.charAt(0).toUpperCase()+s.slice(1)}).join('+').replace(/^Ro(n?)/,function(a,n){return 'RO'+n.toUpperCase()}).replace(/\+Ro(n?)/,function(a,n){return '+RO'+n.toUpperCase()});
   return e}
-function tokens(c){return String(c.script||'').split(/[\s,]+/).filter(Boolean)}
-function balls(c){return tokens(c).map(parseBall).filter(Boolean)}
+// Script lines can be written as: over number - balls - bowler name
+function overs(c){return String(c.script||'').split('\n').map(function(l){
+  l=l.trim();var m=/^(\d+)\s*[-–—:]\s*/.exec(l);if(m)l=l.slice(m[0].length);
+  var d=/\s*[-–—]\s*/.exec(l);
+  return{no:m?+m[1]:0,name:d?l.slice(d.index+d[0].length).trim():'',toks:(d?l.slice(0,d.index):l).split(/[\s,]+/).filter(Boolean)}}).filter(function(o){return o.toks.length})}
+function tokens(c){return overs(c).reduce(function(a,o){return a.concat(o.toks)},[])}
+function balls(c){var a=[];overs(c).forEach(function(o){o.toks.forEach(function(t){var e=parseBall(t);if(e){e.bn=o.name;a.push(e)}})});return a}
 function simulate(c,k){
   var E=balls(c),first1=String(c.inn)==='1',tot=(+c.tot||20),max=tot*6,q=quota(tot),mw=tot===1?2:10,tg=+c.target||0;
   var runs=+c.runs||0,w=+c.wk||0,leg=pb(c.ov),qi=0,used=0,free=false,extras=0;
@@ -29,8 +34,10 @@ function simulate(c,k){
   var st=man('st','Batter 1'),ns=man('ns','Batter 2');
   var bw=String(c.bowlers||'').split('\n').filter(function(l){return l.trim()}).map(function(l){var p=l.split(',');return{n:p[0].trim(),b:pb(p[1]),r:+p[2]||0,w:+p[3]||0}});
   var B=null,prev=null,at=-1;
-  function pick(){
+  function pick(name){
     var n=bw.length,i,j,x;
+    if(name){for(i=0;i<n;i++)if(bw[i].n.toLowerCase()===name.toLowerCase()){at=i;return bw[i]}
+      x={n:name,b:0,r:0,w:0};bw.push(x);at=n;return x}
     if(B===null&&leg%6)for(i=0;i<n;i++)if(bw[i].b%6===leg%6&&bw[i].b<q*6){at=i;return bw[i]}
     for(j=1;j<=n;j++){i=(at+j)%n;x=bw[i];if(x!==prev&&x.b<q*6){at=i;return x}}
     x={n:'Bowler '+(n+1),b:0,r:0,w:0};bw.push(x);at=n;return x}
@@ -42,7 +49,7 @@ function simulate(c,k){
     if(over())break;
     var e=E[i],ro=e.w.indexOf('ro')===0,wk=e.w;
     if(done){lo=to;to=[];done=false}
-    if(!B){B=pick();ovr=0;whole=leg%6===0}
+    if(!B){B=pick(e.bn);ovr=0;whole=leg%6===0}
     var legal=!e.x,pen=e.x?1:0,total=pen+e.n+e.by;
     if(free&&wk&&!ro)wk='';
     runs+=total;pt.r+=total;extras+=pen+e.by+(e.x==='wd'?e.n:0);
@@ -62,7 +69,7 @@ function simulate(c,k){
     to.push(e.t);last=e;used=i+1;
     if(legal&&leg%6===0){if(whole&&!ovr)B.m=(B.m||0)+1;done=true;sw();prev=B;B=null}
   }
-  var shownB=B||prev;if(!shownB){shownB=B=pick()}
+  var shownB=B||prev;if(!shownB){shownB=B=pick(E[0]&&E[0].bn)}
   var rem=max-leg,need=tg-runs,res='',won=false,lost=false,p=50,end=over();
   if(first1){if(end)res='INNINGS OVER • TARGET '+(runs+1);
     // Estimate: compare the likely final total with a typical total for this match length.
