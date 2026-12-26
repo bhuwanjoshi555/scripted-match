@@ -86,7 +86,7 @@ function simulate(c,k){
 // Full batting and bowling card for the current innings.
 function scorecard(c,k){
   var s=simulate(c,k),xi=String(c.xiA||'').split('\n').map(function(n){return n.trim()}).filter(Boolean),seen={};
-  var before=c.start==='full'?[]:xi.slice(0,+c.wk||0);
+  var before=c.start==='full'?[]:xi.filter(function(n){return n!==c.stN&&n!==c.nsN}).slice(0,+c.wk||0);
   var rows=before.map(function(n){seen[n]=1;return[n,'out before start','-','-','-','-']});
   s.card.forEach(function(p){seen[p.n]=1;rows.push([p.n,p.how||'not out',p.r,p.b,p.f,p.s])});
   return{team:c.bat,opp:c.bowl,tot:s.tot,runs:s.runs,w:s.w,ov:ovs(s.leg),cap:c.capA||'',ocap:c.capB||'',rows:rows,

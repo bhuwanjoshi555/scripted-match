@@ -63,7 +63,6 @@ label{display:block;font-size:12px;color:#a9b5d0;margin-top:8px}textarea{min-hei
 <script src="engine.js"></script>
 <script>
 var TEAM={bat:'Batting team',bowl:'Bowling team',iv:'Seconds per ball',brkMin:'Break length (minutes)'};
-var BATS={stN:'Opening striker / striker',nsN:'Non-striker'};
 var CH={target:'Target',fs:'First innings score',fo:'First innings overs'};
 var POS={runs:'Runs now',wk:'Wickets down',ov:'Overs bowled',stR:'Striker runs',stB:'Striker balls',stF:'Striker 4s',stS:'Striker 6s',nsR:'Non-striker runs',nsB:'Non-striker balls',nsF:'Non-striker 4s',nsS:'Non-striker 6s',partR:'Partnership runs',partB:'Partnership balls',lw:'Last wicket',lo:'Last over (comma)'};
 var TG={1:13,5:56,10:101,20:181},SAMPLE=['1,0,4,1,2,1','0,1,1,6,0,1','2,1,W,0,4,1'];
@@ -89,10 +88,18 @@ function preset(inn,tot,start,keep){
   order(c);return c}
 var COLS=['colA','colB','colM','colBat','colBowl','colCrr','colExt','colBar','colNeed','colLo','colLw','colPs','colWin'];
 function xi(c,key){var a=String(c[key]||'').split('\n');while(a.length<11)a.push('');return a.slice(0,11)}
+// Openers follow the XI unless chosen from the dropdowns. Waiting batters never include the two at the crease.
 function order(c){var a=xi(c,'xiA').map(function(n){return n.trim()}).filter(Boolean);if(+c.tot===1)a=a.slice(0,3);var w=c.start==='full'?0:+c.wk||0;
-  c.stN=a[w]||'Batter 1';c.nsN=a[w+1]||'Batter 2';c.qu=a.slice(w+2).join(', ')}
+  var st=c.pick&&a.indexOf(c.stN)>=0?c.stN:'',ns=c.pick&&c.nsN!==st&&a.indexOf(c.nsN)>=0?c.nsN:'';
+  if(!st)st=a.slice(w).concat(a).filter(function(n){return n!==ns})[0]||'Batter 1';
+  if(!ns)ns=a.slice(w).concat(a).filter(function(n){return n!==st})[0]||'Batter 2';
+  c.stN=st;c.nsN=ns;c.qu=a.filter(function(n){return n!==st&&n!==ns}).slice(w).join(', ')}
+function crease(){var a=xi(cfg,'xiA').map(function(n){return n.trim()}).filter(Boolean);if(+cfg.tot===1)a=a.slice(0,3);var box=$('bats');box.textContent='';
+  [['stN','Striker','nsN'],['nsN','Non-striker','stN']].forEach(function(t){var l=document.createElement('label'),s=document.createElement('select');l.textContent=t[1];s.id=t[0];
+    a.forEach(function(n){var o=document.createElement('option');o.value=n;o.textContent=n;s.appendChild(o)});s.value=cfg[t[0]];
+    s.onchange=function(){var old=cfg[t[0]];if(s.value===cfg[t[2]])cfg[t[2]]=old;cfg[t[0]]=s.value;cfg.pick=1;order(cfg);crease();edited()};l.appendChild(s);box.appendChild(l)})}
 function fields(box,o){Object.keys(o).forEach(function(k){var l=document.createElement('label');l.textContent=o[k];l.dataset.f=k;var i=document.createElement('input');i.dataset.k=k;l.appendChild(i);$(box).appendChild(l)})}
-fields('team',TEAM);fields('chaseF',CH);fields('bats',BATS);fields('pos',POS);
+fields('team',TEAM);fields('chaseF',CH);fields('pos',POS);
 function choices(box,title,list,cur,fn){var d=$(box);d.textContent=title+' ';list.forEach(function(o){var b=document.createElement('button');b.textContent=o[1];b.setAttribute('aria-pressed',String(o[0])===String(cur));b.onclick=function(){if(String(o[0])!==String(cur))fn(o[0])};d.appendChild(b)})}
 function change(inn,tot,start){if(!confirm('Switch format? The script, scores and bowler figures will be replaced.'))return;
   cfg=preset(inn,tot,start,cfg);ctl={mode:'idle',idx:0};dirty=true;show();$('stat').textContent='Format changed. Press Save.'}
@@ -149,7 +156,7 @@ function squads(){[['xiA','Batting XI (batting order)'],['xiB','Bowling XI']].fo
     inp.onchange=function(){var a=xi(cfg,t[0]),old=a[j],v=inp.value.replace(/,/g,' ').trim();a[j]=v;cfg[t[0]]=a.join('\n');
       if(photos[key(old)]&&v){photos[key(v)]=photos[key(old)];delete photos[key(old)];newPhotos=true}
       var ck=t[0]==='xiA'?'capA':'capB';if(old&&cfg[ck]===old)cfg[ck]=v;
-      if(t[0]==='xiA')order(cfg);else if(old&&v)cfg.bowlers=cfg.bowlers.split('\n').map(function(l){var q=l.split(',');if(q[0].trim()===old)q[0]=v;return q.join(',')}).join('\n');
+      if(t[0]==='xiA'){if(old&&v){if(cfg.stN===old)cfg.stN=v;if(cfg.nsN===old)cfg.nsN=v}order(cfg)}else if(old&&v)cfg.bowlers=cfg.bowlers.split('\n').map(function(l){var q=l.split(',');if(q[0].trim()===old)q[0]=v;return q.join(',')}).join('\n');
       if(old&&v)['script','script2'].forEach(function(k){cfg[k]=String(cfg[k]||'').split('\n').map(function(l){return l.slice(-old.length-2)==='- '+old?l.slice(0,-old.length)+v:l}).join('\n')});
       show();edited()};
     var f=document.createElement('input');f.type='file';f.accept='image/*';f.setAttribute('aria-label','Photo of player '+(j+1));
@@ -183,9 +190,9 @@ function show(){tossLabels();flags();
   var tw=$('tossW');tw.textContent='';[['','No toss'],['A',cfg.bat+' won and chose to bat'],['B',cfg.bowl+' won and chose to bowl']].forEach(function(o){var x=document.createElement('option');x.value=o[0];x.textContent=o[1];tw.appendChild(x)});
   if(cfg.showXI===undefined)cfg.showXI=1;if(cfg.showCards===undefined)cfg.showCards=1;if(cfg.autoDrinks===undefined)cfg.autoDrinks=1;if(cfg.autoTimeout===undefined)cfg.autoTimeout=1;
   var two=String(cfg.inn)==='1';grid('grid1','script',cfg.bat,'xiB',two?'1st innings: '+cfg.bat+' bat':'Chase');$('grid2').textContent='';if(two)grid('grid2','script2',cfg.bowl,'xiA','2nd innings: '+cfg.bowl+' bat');
-  document.querySelectorAll('[data-k]').forEach(function(i){i.value=cfg[i.dataset.k]!==undefined&&cfg[i.dataset.k]!==''?cfg[i.dataset.k]:(COL[i.dataset.k]?COL[i.dataset.k][1]:'')});squads();layout();check()}
+  document.querySelectorAll('[data-k]').forEach(function(i){i.value=cfg[i.dataset.k]!==undefined&&cfg[i.dataset.k]!==''?cfg[i.dataset.k]:(COL[i.dataset.k]?COL[i.dataset.k][1]:'')});order(cfg);crease();squads();layout();check()}
 function edited(){tossLabels();dirty=true;check();$('stat').textContent='Unsaved changes'}
-document.addEventListener('input',function(e){var k=e.target.dataset.k;if(k){cfg[k]=e.target.value;edited()}});
+document.addEventListener('input',function(e){var k=e.target.dataset.k;if(k){cfg[k]=e.target.value;if(k==='wk'){order(cfg);crease()}edited()}});
 ['0','1','2','3','4','6','Wd','Nb','B1','Lb1','Wb','Wc','Wl','Ws','RO','+','Undo'].forEach(function(t){var b=document.createElement('button');b.textContent=t;b.onclick=function(){if(!lastBox){$('stat').textContent='Click an over box first';return}var s=lastBox.value.replace(/[\s,]+$/,'');
   if(t==='Undo')s=s.replace(/[^\s,]+$/,'').replace(/[\s,]+$/,'');else if(t==='+')s+='+';else s+=(!s||/\+$/.test(s)?'':',')+t;
   lastBox.value=s;lastBox.oninput()};$('keys').appendChild(b)});
@@ -225,6 +232,6 @@ document.querySelectorAll('[data-tab]').forEach(function(b){b.onclick=function()
 $('ol').textContent=location.origin+'/overlay.html';
 cfg=preset('2',20,'full');show();
 var t=Date.now();fetch('/api/state',{cache:'no-store'}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error);off=d.now-(t+Date.now())/2;loaded=true;
-  if(d.state&&d.state.cfg.bowlers!==undefined&&!dirty){cfg=d.state.cfg;cfg.inn=cfg.inn||'2';cfg.start=cfg.start||(pb(cfg.ov)?(cfg.tot*6-pb(cfg.ov)>12?'l5':'l2'):'full');ctl=d.state.ctl;if(!cfg.xiA){cfg.xiA=[cfg.stN,cfg.nsN].concat(String(cfg.qu||'').split(',')).join('\n');cfg.xiB=String(cfg.bowlers).split('\n').map(function(l){return l.split(',')[0]}).join('\n')}show();
+  if(d.state&&d.state.cfg.bowlers!==undefined&&!dirty){cfg=d.state.cfg;cfg.inn=cfg.inn||'2';cfg.start=cfg.start||(pb(cfg.ov)?(cfg.tot*6-pb(cfg.ov)>12?'l5':'l2'):'full');ctl=d.state.ctl;cfg.pick=1;if(!cfg.xiA){cfg.xiA=[cfg.stN,cfg.nsN].concat(String(cfg.qu||'').split(',')).join('\n');cfg.xiB=String(cfg.bowlers).split('\n').map(function(l){return l.split(',')[0]}).join('\n')}show();
     fetch('/api/state?photos=1',{cache:'no-store'}).then(function(r){return r.json()}).then(function(x){photos=Object.assign(x.photos||{},photos);flags();squads()})}})}).catch(function(e){$('stat').textContent='Cannot reach the server: '+e.message});
 </script></body></html>
