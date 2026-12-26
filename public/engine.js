@@ -43,7 +43,7 @@ function simulate(c,k){
     x={n:'Bowler '+(n+1),b:0,r:0,w:0};bw.push(x);at=n;return x}
   var pt={r:+c.partR||0,b:+c.partB||0},lw=c.lw||'-',lo=String(c.lo||'').split(',').map(function(s){return s.trim()}).filter(Boolean),to=[],last=null,done=false;
   function sw(){var t=st;st=ns;ns=t}
-  var card=[st,ns],ex={wd:0,nb:0,b:0,lb:0},fow=[],ovr=0,whole=false;
+  var slot=[st,ns],card=[st,ns],ex={wd:0,nb:0,b:0,lb:0},fow=[],ovr=0,whole=false;
   function over(){return (!first1&&runs>=tg)||w>=mw||leg>=max}
   for(var i=0;i<k&&i<E.length;i++){
     if(over())break;
@@ -64,7 +64,7 @@ function simulate(c,k){
       lw=out.n+' '+out.r+'('+out.b+')';
       out.how=ro?'run out':({wc:'caught, b ',wl:'lbw b ',ws:'stumped, b ',wh:'hit wicket, b '}[wk]||'b ')+B.n;
       fow.push(w+'-'+runs+' ('+out.n+', '+ovs(leg)+')');
-      if(w<mw){var nb={n:next[qi++]||'New Batter',r:0,b:0,f:0,s:0};if(st===out)st=nb;else ns=nb;card.push(nb);pt={r:0,b:0}}}
+      if(w<mw){var nb={n:next[qi++]||'New Batter',r:0,b:0,f:0,s:0};if(st===out)st=nb;else ns=nb;slot[slot.indexOf(out)]=nb;card.push(nb);pt={r:0,b:0}}}
     if(e.x==='nb')free=true;else if(legal)free=false;
     to.push(e.t);last=e;used=i+1;
     if(legal&&leg%6===0){if(whole&&!ovr)B.m=(B.m||0)+1;done=true;sw();prev=B;B=null}
@@ -80,7 +80,7 @@ function simulate(c,k){
     if(won){res=c.bat+' WON BY '+wl+(wl===1?' WICKET':' WICKETS');p=100}
     else if(lost){res=need===1?(tot===1?'SUPER OVER TIED':'MATCH TIED'):c.bowl+' WON BY '+(need-1)+(need===2?' RUN':' RUNS');p=0}
     else{var rr=need/rem*6;p=need>rem*7?0:Math.round(100/(1+Math.exp(-((8.5-rr)*.7+(wl-(mw===2?1:4))*.12))));p=Math.max(1,Math.min(99,p))}}
-  return{first:first1,runs:runs,w:w,leg:leg,need:Math.max(0,need),rem:rem,res:res,p:p,st:st,ns:ns,B:shownB,pt:pt,lw:lw,lo:lo,to:to,last:last,tg:tg,tot:tot,free:free&&!end,extras:extras,mw:mw,card:card,ex:ex,fow:fow,bw:bw,end:end,used:used,
+  return{first:first1,runs:runs,w:w,leg:leg,need:Math.max(0,need),rem:rem,res:res,p:p,st:st,ns:ns,slot:slot,B:shownB,pt:pt,lw:lw,lo:lo,to:to,last:last,tg:tg,tot:tot,free:free&&!end,extras:extras,mw:mw,card:card,ex:ex,fow:fow,bw:bw,end:end,used:used,
     proj:leg?Math.round(runs/leg*max):0}
 }
 // Full batting and bowling card for the current innings.
@@ -120,7 +120,7 @@ if(typeof module!=='undefined')module.exports.position=position;
 // The second innings, built from the first.
 function chase(c){
   var n=balls(c).length,f=simulate(c,n),x=Object.assign({},c);
-  [['bat','bowl'],['xiA','xiB'],['flA','flB'],['capA','capB'],['colA','colB']].forEach(function(p){x[p[0]]=c[p[1]];x[p[1]]=c[p[0]]});
+  [['bat','bowl'],['xiA','xiB'],['flA','flB'],['capA','capB'],['colA','colB'],['colBat','colBowl']].forEach(function(p){x[p[0]]=c[p[1]];x[p[1]]=c[p[0]]});
   ['stR','stB','stF','stS','nsR','nsB','nsF','nsS','partR','partB','runs','wk'].forEach(function(k){x[k]=0});
   var a=String(x.xiA||'').split('\n').map(function(v){return v.trim()}).filter(Boolean);if(+c.tot===1)a=a.slice(0,3);
   x.stN=a[0]||'Batter 1';x.nsN=a[1]||'Batter 2';x.qu=a.slice(2).join(', ');

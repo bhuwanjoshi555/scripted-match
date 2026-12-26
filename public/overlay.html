@@ -171,8 +171,8 @@ h+=P(222,290,918,205,'bk','<div class="c" style="position:absolute;left:138px;to
 h+=P(1152,290,214,115,'bl','<div class="t y" style="left:12px;top:8px;font-size:16px;line-height:20px">WIN<br>PROBABILITY</div>'+'<div style="position:absolute;left:12px;top:50px;width:136px;font-size:17px;line-height:20px" class="fit">'+c.bat+'</div><div style="position:absolute;right:12px;top:50px;font-size:17px;line-height:20px">'+s.p+'%</div>'+'<div style="position:absolute;left:12px;top:70px;width:136px;font-size:17px;line-height:20px" class="fit">'+c.bowl+'</div><div style="position:absolute;right:12px;top:70px;font-size:17px;line-height:20px">'+(100-s.p)+'%</div>'+'<div style="position:absolute;left:12px;top:94px;width:190px;height:12px;background:#9ab;border-radius:6px"><div style="width:'+s.p+'%;height:100%;background:#2fd05a;border-radius:6px"></div></div>',tint('colWin'));
 h+=P(1152,410,214,118,'bl','<div class="t y" style="left:14px;top:10px;font-size:26px">P’SHIP</div>'+T(14,50,52,s.pt.r+'('+s.pt.b+')'),tint('colPs'));
 var sr=function(o){return o.b?(o.r/o.b*100).toFixed(2):'0.00'},B=s.B;
-h+=paintCard(card(0,'BATSMAN',s.st.n,s.st.r,{x:330,t:'('+s.st.b+')'},'4s: '+s.st.f,'6s: '+s.st.s,'SR: '+sr(s.st),1),'colBat');
-h+=paintCard(card(455,'BATSMAN',s.ns.n,s.ns.r,{x:790-455,t:'('+s.ns.b+')'},'4s: '+s.ns.f,'6s: '+s.ns.s,'SR: '+sr(s.ns),0),'colBat');
+// Each batter keeps the same card; only the bat icon moves to whoever is on strike.
+s.slot.forEach(function(m,i){var x=i*455;h+=paintCard(card(x,'BATSMAN',m.n,m.r,{x:(i?790:330)-x,t:'('+m.b+')'},'4s: '+m.f,'6s: '+m.s,'SR: '+sr(m),m===s.st?1:0),'colBat')});
 h+=paintCard(card(918,'BOWLER',B.n,B.w+'-'+B.r,{x:330,t:'('+ovs(B.b)+')'},'ECON: '+(B.b?(B.r/(B.b/6)).toFixed(2):'0.00'),'','',0),'colBowl');
 if(s.first&&s.end){if(!endAt)endAt=Date.now()}else endAt=0;
 var g=ctl.view?view(ctl.view,k):'';if(g)h=g;else if(at.brk)h+=brk(at.brk,at.left,s,c);else if(!ctl.auto&&endAt&&Date.now()-endAt>8000)h+=brk('innings',NaN,s,c);
