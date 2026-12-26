@@ -54,6 +54,12 @@
 .batic{width:20px;height:58px;margin-left:22px;vertical-align:-8px;transform-origin:50% 8%;filter:drop-shadow(0 0 6px #4fd2ff99);animation:tap 1.8s ease-in-out infinite}@keyframes tap{0%,44%,100%{transform:rotate(-20deg)}11%,33%{transform:rotate(-40deg) translateY(-4px)}22%{transform:rotate(-20deg)}}
 .ci .ballic{display:inline-block;width:48px;height:48px;vertical-align:-6px;margin-left:12px;animation:bounce 1.25s ease-in-out infinite}.ballic img{display:block;width:68px;height:68px;margin:-10px}@keyframes bounce{0%,100%{transform:translateY(-8px)}50%{transform:translateY(6px)}}
 .ci .ballic,.ci .batic,.cd>.ballic,.cd>.batic{position:absolute;margin:0}.cd>.batic{right:34px;top:106px}.cd>.ballic{display:block;right:14px;top:108px;width:48px;height:48px}
+.toss h1{font-size:80px;letter-spacing:14px;margin:26px 0 20px}.toss h2{font-size:44px;margin:34px 40px}.tr{display:flex;align-items:center;justify-content:center;gap:110px}
+.tc{width:320px;background:#08132b;border:2px solid #b9c8de66;border-radius:18px;overflow:hidden;padding-bottom:14px;box-shadow:0 14px 30px #0009}.tc>img,.tc>span{display:block;width:100%;height:340px;object-fit:cover;object-position:50% 0}.tc>span{font-size:90px;line-height:340px;background:linear-gradient(160deg,#eef3fa,#a9bbd6);color:#0b1b3a}
+.tc b{display:block;font-size:32px;margin-top:8px}.tc small{display:block;font-size:18px;letter-spacing:5px;color:#8fdcff}.tc div{font-size:26px;margin-top:6px}.tf{width:38px;height:30px;object-fit:cover;vertical-align:-6px;margin-right:10px;border-radius:4px}
+.tc.won{border:4px solid #35e06f;box-shadow:0 0 40px #35e06f88}.tc.lost{opacity:.5}
+.coin{width:220px;height:220px;position:relative;transform-style:preserve-3d;animation:flip .7s linear infinite}.coin i{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:110px;color:#14284d;background:radial-gradient(circle at 35% 30%,#fff,#c3d0e4 55%,#7f91b0);border:10px solid #dfe8f5;box-sizing:border-box;backface-visibility:hidden}.coin i+i{transform:rotateX(180deg)}
+@keyframes flip{to{transform:rotateX(360deg)}}.coin.stop{animation:flip .5s ease-out 3}
 </style></head><body><div id="ov"></div><div id="fx"></div>
 <script src="engine.js"></script>
 <script>
@@ -77,7 +83,10 @@ function nm(n,c){return E(n)+(n===c?' (C)':'')}
 function row(a,cls){return '<tr'+(cls?' class="'+cls+'"':'')+'>'+a.map(function(v){return '<td>'+v+'</td>'}).join('')+'</tr>'}
 var x=d.ex,tx=x.wd+x.nb+x.b+x.lb;
 return '<div class="a full sc"><h1>'+(no===1?'1ST':'2ND')+' INNINGS • '+E(d.team)+' '+E(d.runs)+'-'+E(d.w)+' ('+E(d.ov)+' OV)</h1><table class="bt">'+row(['BATTER','DISMISSAL','R','B','4s','6s','SR'],'hd')+d.rows.map(function(r){return row([nm(r[0],d.cap),E(r[1]),E(r[2]),E(r[3]),E(r[4]),E(r[5]),+r[3]?(r[2]*100/r[3]).toFixed(1):'-'])}).join('')+'</table><div>Extras '+tx+' (wd '+x.wd+', nb '+x.nb+', b '+x.b+', lb '+x.lb+')'+(d.partial?' • details from the start point only':'')+'</div>'+(d.dnb.length?'<div class="sm2">Yet to bat: '+d.dnb.map(E).join(', ')+'</div>':'')+(d.fow.length?'<div class="sm2">Fall: '+d.fow.map(E).join(' • ')+'</div>':'')+'<table class="bo">'+row([E(d.opp)+' BOWLING','O','M','R','W','ECON'],'hd')+d.bowl.map(function(r){return row([nm(r[0],d.ocap)].concat(r.slice(1).map(E)))}).join('')+'</table></div>'}
-function view(v,k){if(v==='xiA')return xiView('xiA',cfg.bat,cfg.capA,'colA');if(v==='xiB')return xiView('xiB',cfg.bowl,cfg.capB,'colB');
+function tossView(){var w=ctl.win,d=ctl.dec;
+function side(team,cap,fl,key){var u=photo(String(cfg[fl]||'-'));return '<div class="tc'+(w?(w===key?' won':' lost'):'')+'">'+face(cap||team)+'<b>'+E(cap||'-')+'</b><small>CAPTAIN</small><div>'+(u?'<img class="tf" src="'+u+'" alt="">':'')+E(team)+'</div></div>'}
+return '<div class="a full toss"><h1>TOSS</h1><div class="tr">'+side(cfg.bat,cfg.capA,'flA','A')+'<div class="coin'+(w?' stop':'')+'"><i>H</i><i>T</i></div>'+side(cfg.bowl,cfg.capB,'flB','B')+'</div><h2>'+(w?E(w==='A'?cfg.bat:cfg.bowl)+' WON THE TOSS'+(d?' AND CHOSE TO '+(d==='bat'?'BAT':'BOWL')+' FIRST':''):'THE COIN IS IN THE AIR')+'</h2></div>'}
+function view(v,k){if(v==='toss')return tossView();if(v==='xiA')return xiView('xiA',cfg.bat,cfg.capA,'colA');if(v==='xiB')return xiView('xiB',cfg.bowl,cfg.capB,'colB');
 if(v==='card1')return cardView(String(cfg.inn)==='1'?scorecard(cfg,k):cfg.inn1,1);if(v==='card2'&&String(cfg.inn)==='2')return cardView(scorecard(cfg,k),2);return ''}
 function flag(k,name,side){var u=photo(String(cfg[k]||'-'));return '<div class="flag" style="'+side+':0">'+(u?'<img src="'+u+'" alt="">':name.replace(/&#\d+;/g,'').split(' ').map(function(w){return w[0]||''}).join('').slice(0,3))+'<div class="ring '+side+'"><i></i></div></div>'}
 function brk(type,left,s,c){var t=Math.max(0,Math.ceil(left/1000)),title={drinks:'DRINKS BREAK',innings:'INNINGS BREAK',timeout:'STRATEGIC TIME-OUT'}[type];if(!title)return '';
