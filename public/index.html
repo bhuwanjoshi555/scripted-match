@@ -13,14 +13,12 @@ label{display:block;font-size:12px;color:#a9b5d0;margin-top:8px}textarea{min-hei
 .sq{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}.pl{display:flex;gap:6px;align-items:center;margin:4px 0}.pl img{width:32px;height:40px;object-fit:cover;background:#18223a;flex:none}.pl input{min-width:0}.pl input[type=file]{width:110px;padding:4px;font-size:11px}
 </style></head><body>
 <h2>Control panel</h2>
-<div class="bar" id="inn"></div><div class="bar" id="tot"></div><div class="bar" id="start"></div>
 <iframe src="overlay.html" title="Overlay preview"></iframe>
-<div class="bar"><button class="p" data-a="run">▶ Run</button><button data-a="pause">Pause</button><button data-a="prev">Back one ball</button><button data-a="next">Next ball</button><button data-a="reset">Reset</button></div>
-<div class="bar">Breaks: <button data-b="drinks">Drinks</button><button data-b="innings">Innings break</button><button data-b="timeout">Strategic time-out</button><span>(Pause ends a break, Run resumes play)</span></div>
-<label><input type="checkbox" id="drinks" style="width:auto"> Automatic drinks break at halfway (10 and 20 overs, whole innings)</label>
-<div class="bar">Show on screen: <button data-v="xiA">Batting XI</button><button data-v="xiB">Bowling XI</button><button data-v="card1">1st innings scorecard</button><button data-v="card2" id="c2">2nd innings scorecard</button><button data-v="">Hide</button></div>
 <div id="stat" role="status"></div>
-<div class="bar"><button class="p" id="save">Save</button><input id="pw" type="password" placeholder="Admin password"><button id="chase" hidden>Set up the chase from this innings</button></div>
+<div class="bar"><button class="p" id="save">Save</button><input id="pw" type="password" placeholder="Admin password"></div>
+<div class="bar" role="tablist"><button role="tab" data-tab="setup" aria-pressed="true">Setup (before the match)</button><button role="tab" data-tab="live" aria-pressed="false">Live (during the match)</button></div>
+<div id="setup">
+<div class="bar" id="inn"></div><div class="bar" id="tot"></div><div class="bar" id="start"></div>
 <h3>Script</h3>
 <div class="bar" id="keys"></div>
 <textarea id="script" data-k="script" aria-label="Script"></textarea>
@@ -30,11 +28,20 @@ label{display:block;font-size:12px;color:#a9b5d0;margin-top:8px}textarea{min-hei
 <div id="chk"></div>
 <h3>Teams</h3><div class="g" id="team"></div>
 <div class="bar" id="flags"></div>
-<h3>Scoreboard colours</h3><div class="bar" id="cols"></div>
-<div class="sq"><div id="xiA"></div><div id="xiB"></div></div>
-<label>Bowlers, one per line in bowling order: name, overs so far, runs, wickets</label><textarea id="bowlers" data-k="bowlers"></textarea>
 <div id="posbox"><h3>Match position at the start</h3><div class="g" id="pos"></div></div>
 <p>OBS Browser source (1366 × 768): <code id="ol"></code></p>
+</div>
+<div id="live" hidden>
+<div class="bar"><button class="p" data-a="run">▶ Run</button><button data-a="pause">Pause</button><button data-a="prev">Back one ball</button><button data-a="next">Next ball</button><button data-a="reset">Reset</button></div>
+<div class="bar">Breaks: <button data-b="drinks">Drinks</button><button data-b="innings">Innings break</button><button data-b="timeout">Strategic time-out</button><span>(Pause ends a break, Run resumes play)</span></div>
+<label><input type="checkbox" id="drinks" style="width:auto"> Automatic drinks break at halfway (10 and 20 overs, whole innings)</label>
+<div class="bar">Show on screen: <button data-v="xiA">Batting XI</button><button data-v="xiB">Bowling XI</button><button data-v="card1">1st innings scorecard</button><button data-v="card2" id="c2">2nd innings scorecard</button><button data-v="">Hide</button></div>
+<div class="bar"><button id="chase" hidden>Set up the chase from this innings</button></div>
+<h3>Scoreboard colours</h3><div class="bar" id="cols"></div>
+<label>Photo crop for the next uploads <select id="crop"><option value="1">Already head and chest</option><option value="1.6">Half-body photo: zoom to chest</option><option value="2.5">Full-body photo: zoom to chest</option></select></label>
+<div class="sq"><div id="xiA"></div><div id="xiB"></div></div>
+<label>Bowlers, one per line in bowling order: name, overs so far, runs, wickets</label><textarea id="bowlers" data-k="bowlers"></textarea>
+</div>
 <script src="engine.js"></script>
 <script>
 var TEAM={bat:'Batting team',bowl:'Bowling team',iv:'Seconds per ball',stN:'Opening striker / striker',nsN:'Non-striker',brkMin:'Break length (minutes)'};
@@ -104,7 +111,7 @@ function squads(){[['xiA','Batting XI (batting order)'],['xiB','Bowling XI']].fo
       show();edited()};
     var f=document.createElement('input');f.type='file';f.accept='image/*';f.setAttribute('aria-label','Photo of player '+(j+1));
     f.onchange=function(){var file=f.files[0];if(!file)return;if(!n.trim()){$('stat').textContent='Type the player name first';return}
-      var im=new Image(),u=URL.createObjectURL(file);im.onload=function(){var cv=document.createElement('canvas');cv.width=160;cv.height=200;var z=Math.max(160/im.width,200/im.height);var g=cv.getContext('2d');g.fillStyle='#d4dff5';g.fillRect(0,0,160,200);g.drawImage(im,(160-im.width*z)/2,0,im.width*z,im.height*z);
+      var im=new Image(),u=URL.createObjectURL(file);im.onload=function(){var cv=document.createElement('canvas');cv.width=240;cv.height=300;var z=Math.max(240/im.width,300/im.height)*(+$('crop').value||1);var g=cv.getContext('2d');g.fillStyle='#d4dff5';g.fillRect(0,0,240,300);g.drawImage(im,(240-im.width*z)/2,0,im.width*z,im.height*z);
         photos[key(n)]=cv.toDataURL('image/jpeg',.75);URL.revokeObjectURL(u);newPhotos=true;squads();edited()};
       im.onerror=function(){$('stat').textContent='Could not read that image'};im.src=u};
     var ck=t[0]==='xiA'?'capA':'capB',cl=document.createElement('label'),r=document.createElement('input');r.type='radio';r.name=ck;r.style.width='auto';r.checked=!!n&&cfg[ck]===n;r.disabled=!n;r.onchange=function(){cfg[ck]=n;edited()};cl.appendChild(r);cl.appendChild(document.createTextNode('C'));cl.title='Captain';
@@ -147,6 +154,7 @@ document.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){v
 $('drinks').onchange=function(){cfg.drinks=this.checked?1:0;edited()};
 document.querySelectorAll('[data-b]').forEach(function(b){b.onclick=function(){push({mode:'idle',idx:K(),brk:b.dataset.b,until:now()+(+cfg.brkMin||3)*60000},b.textContent+' is on screen')}});
 document.querySelectorAll('[data-v]').forEach(function(b){b.onclick=function(){push({mode:'idle',idx:K(),view:b.dataset.v},b.dataset.v?b.textContent+' is on screen. Press Hide or Run to go back.':'Scoreboard is on screen')}});
+document.querySelectorAll('[data-tab]').forEach(function(b){b.onclick=function(){document.querySelectorAll('[data-tab]').forEach(function(t){var on=t===b;t.setAttribute('aria-pressed',String(on));$(t.dataset.tab).hidden=!on})}});
 $('ol').textContent=location.origin+'/overlay.html';
 cfg=preset('2',20,'full');show();
 var t=Date.now();fetch('/api/state',{cache:'no-store'}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error);off=d.now-(t+Date.now())/2;loaded=true;
