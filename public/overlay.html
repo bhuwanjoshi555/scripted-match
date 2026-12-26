@@ -80,7 +80,7 @@
 </style></head><body><div id="ov"></div><div id="fx"></div>
 <script src="engine.js"></script>
 <script>
-var cfg=null,ctl={mode:'idle',idx:0},off=0,shown='';
+var cfg=null,ctl={mode:'idle',idx:0},off=0,shown='',srvCfg=null,srvCtl=null;
 function esc(c){var o={};for(var k in c)o[k]=String(c[k]).replace(/[&<>"']/g,function(m){return '&#'+m.charCodeAt(0)+';'});return o}
 var lastView=null,photos={},pv=null,lastK=null,lastW=0,endAt=0,queue=[],busy=false;
 function photo(n){var u=photos[n.replace(/&#(\d+);/g,function(a,d){return String.fromCharCode(d)}).trim().toLowerCase()];return /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u||'')?u:''}
@@ -149,7 +149,8 @@ return h?'background:linear-gradient(160deg,'+h+','+shade(h,.4)+');--k1:'+shade(
 function paintCard(html,k){var h=hex(k);if(!h)return html;return html.replace('height:228px;','height:228px;background:linear-gradient('+h+' 0 38%,'+shade(h,.65)+' 38%);').replace('linear-gradient(90deg,#08132b,#1b3261)','linear-gradient(90deg,'+shade(h,.3)+','+shade(h,.6)+')').replace('background:#08132b','background:'+shade(h,.3))}
 function card(x,role,nm,big,sub,l1,l2,l3,bat){var ini=nm.replace(/&#\d+;/g,'').split(' ').map(function(w){return w[0]||''}).join('').slice(0,2);
 return P(x,537,447,228,'cd',(function(){var u=photo(String(cfg[x===918?'flB':'flA']||'-'));return u?'<img class="mini" src="'+u+'" alt="">':''})()+'<div class="av">'+(photo(nm)?'<img src="'+photo(nm)+'" alt="">':ini)+'</div><div class="ci fit" style="top:12px;font-size:26px">'+role+'</div><div class="ci fit" style="top:52px;height:48px;font-size:36px;line-height:48px;padding:0 8px;background:linear-gradient(90deg,#08132b,#1b3261)"><b class="nmx">'+nm+'</b></div><div class="ci fit" style="top:100px;right:72px;width:auto;height:64px;font-size:60px;line-height:64px;color:'+'#fff'+'">'+big+' <span style="font-size:34px;color:#fff">'+sub.t+'</span></div>'+(bat?'<svg class="batic" viewBox="0 0 20 60" aria-label="on strike"><rect x="7" y="0" width="6" height="21" rx="3" fill="#4fd2ff"/><path d="M5 19h10l2 6v31q0 4-4 4H7q-4 0-4-4V25z" fill="#fff"/><path d="M10 26v30" stroke="#9aabc4" stroke-width="2"/></svg>':'')+(role==='BOWLER'?'<span class="ballic"><img src="ball.webp" alt=""></span>':'')+'<div class="fit" style="position:absolute;left:0;right:0;bottom:0;height:56px;background:#08132b;font-size:27px;line-height:56px;text-align:center">'+[l1,l2,l3].filter(Boolean).join(' &nbsp;&nbsp; ')+'</div>')}
-function render(){var at=position(cfg,ctl,Date.now()+off),k=at.k,c=esc(cfg),s=simulate(c,k),h='';
+function render(){if(srvCtl&&srvCtl.auto){var R=autoState(srvCfg,srvCtl,Date.now()+off);cfg=R.cfg;ctl=R.ctl}else{cfg=srvCfg;ctl=srvCtl}
+var at=position(cfg,ctl,Date.now()+off),k=at.k,c=esc(cfg),s=simulate(c,k),h='';
 fx(k,s);
 var crr=s.leg?(s.runs/(s.leg/6)).toFixed(2):'0.00',rrr=s.rem>0&&s.need>0?(s.need*6/s.rem).toFixed(2):'0.00';
 h+=P(0,10,530,200,'bl',flag('flA',c.bat,'left')+'<div class="bk c fit" style="position:absolute;left:172px;top:12px;width:346px;height:38px;font-size:28px;line-height:36px;color:#fff">'+c.bat+'</div>'+T(160,52,86,s.runs+'-'+s.w,'width:370px;text-align:center')+'<div class="bk c fit" style="position:absolute;left:172px;top:150px;width:346px;height:38px;font-size:26px;line-height:36px">OVER - <span class="y">'+ovs(s.leg)+'</span></div>',tint('colA'));
@@ -173,12 +174,12 @@ h+=paintCard(card(0,'BATSMAN',s.st.n,s.st.r,{x:330,t:'('+s.st.b+')'},'4s: '+s.st
 h+=paintCard(card(455,'BATSMAN',s.ns.n,s.ns.r,{x:790-455,t:'('+s.ns.b+')'},'4s: '+s.ns.f,'6s: '+s.ns.s,'SR: '+sr(s.ns),0),'colBat');
 h+=paintCard(card(918,'BOWLER',B.n,B.w+'-'+B.r,{x:330,t:'('+ovs(B.b)+')'},'ECON: '+(B.b?(B.r/(B.b/6)).toFixed(2):'0.00'),'','',0),'colBowl');
 if(s.first&&s.end){if(!endAt)endAt=Date.now()}else endAt=0;
-var g=ctl.view?view(ctl.view,k):'';if(g)h=g;else if(at.brk)h+=brk(at.brk,at.left,s,c);else if(endAt&&Date.now()-endAt>8000)h+=brk('innings',NaN,s,c);
+var g=ctl.view?view(ctl.view,k):'';if(g)h=g;else if(at.brk)h+=brk(at.brk,at.left,s,c);else if(!ctl.auto&&endAt&&Date.now()-endAt>8000)h+=brk('innings',NaN,s,c);
 var o=document.getElementById('ov');if(h!==shown){o.innerHTML=h;shown=h;var sc=o.querySelector('.scr');if(sc){if(lastView===ctl.view)sc.classList.add('still');var bd=sc.querySelector('.sc.scr .bd')||(sc.classList.contains('sc')?sc.querySelector('.bd'):null);if(bd&&bd.scrollHeight>bd.clientHeight)bd.style.zoom=Math.max(.7,bd.clientHeight/bd.scrollHeight)}lastView=sc?ctl.view:null;o.querySelectorAll('.ring i,.nmx,.batic,.ballic,.ballic img').forEach(function(e){e.style.animationDelay=-(performance.now()%2500)+'ms'});shrink()}fit()}
 function shrink(){document.querySelectorAll('.fit').forEach(function(e){var z=1;while(e.scrollWidth>e.clientWidth&&z>.4){z-=.05;e.style.zoom=1;if(e.querySelector('.b'))e.querySelectorAll('.b').forEach(function(b){b.style.zoom=z});else{e.dataset.f=e.dataset.f||parseFloat(getComputedStyle(e).fontSize);e.style.fontSize=e.dataset.f*z+'px';var k=e.querySelector('span');if(k)k.style.fontSize=34*z+'px'}}})}
 document.fonts.ready.then(function(){shown=''});document.fonts.onloadingdone=function(){shown=''};
 function fit(){var z='scale('+Math.min(innerWidth/1366,innerHeight/768)+')';document.getElementById('ov').style.transform=z;document.getElementById('fx').style.transform=z}
-function pull(){var t=Date.now();fetch('/api/state',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){off=d.now-(t+Date.now())/2;if(d.state){cfg=d.state.cfg;ctl=d.state.ctl||ctl;
-if(cfg.pv!==pv){var want=cfg.pv;pv=want;fetch('/api/state?photos=1',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(x){photos=x.photos||{};shown=''}).catch(function(){pv=null})}}}).catch(function(){}).then(function(){setTimeout(pull,1500)})}
-pull();setInterval(function(){if(cfg)render()},250);addEventListener('resize',fit);
+function pull(){var t=Date.now();fetch('/api/state',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){off=d.now-(t+Date.now())/2;if(d.state){var fresh=JSON.stringify(d.state.cfg)!==JSON.stringify(srvCfg);if(fresh)srvCfg=d.state.cfg;srvCtl=d.state.ctl||{mode:'idle',idx:0};
+if(srvCfg.pv!==pv){var want=srvCfg.pv;pv=want;fetch('/api/state?photos=1',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(x){photos=x.photos||{};shown=''}).catch(function(){pv=null})}}}).catch(function(){}).then(function(){setTimeout(pull,1500)})}
+pull();setInterval(function(){if(srvCfg)render()},250);addEventListener('resize',fit);
 </script></body></html>

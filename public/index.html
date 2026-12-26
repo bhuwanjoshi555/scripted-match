@@ -11,6 +11,8 @@ input,textarea{width:100%}button{cursor:pointer}.p,button[aria-pressed=true]{bac
 label{display:block;font-size:12px;color:#a9b5d0;margin-top:8px}textarea{min-height:110px;font-family:monospace}
 #chk{white-space:pre-line;margin:8px 0}h3{margin:20px 0 4px;font-size:16px}[hidden]{display:none!important}
 .sq{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}.pl{display:flex;gap:6px;align-items:center;margin:4px 0}.pl img{width:32px;height:40px;object-fit:cover;background:#18223a;flex:none}.pl input{min-width:0}.pl input[type=file]{width:110px;padding:4px;font-size:11px}
+.ovt{width:100%;border-collapse:collapse}.ovt td,.ovt th{padding:3px 4px;text-align:left;font-size:13px}.ovt td:first-child{width:34px;text-align:center;color:#a9b5d0}.ovt input{font-family:monospace;padding:6px}.ovt select{padding:6px;width:150px}.ovt td:last-child{width:96px;white-space:nowrap;color:#8ee6a8}.ovt tr.bad input{border-color:#ff5d6c}.ovt tr.bad td:last-child{color:#ff8a94}
+@media(max-width:560px){.ovt select{width:104px}.ovt td:last-child{width:70px;white-space:normal}}
 </style></head><body>
 <h2>Control panel</h2>
 <iframe src="overlay.html" title="Overlay preview"></iframe>
@@ -19,30 +21,27 @@ label{display:block;font-size:12px;color:#a9b5d0;margin-top:8px}textarea{min-hei
 <div class="bar" role="tablist"><button role="tab" data-tab="setup" aria-pressed="true">Setup (before the match)</button><button role="tab" data-tab="live" aria-pressed="false">Live (during the match)</button></div>
 <div id="setup">
 <div class="bar" id="inn"></div><div class="bar" id="tot"></div><div class="bar" id="start"></div>
-<h3>Script</h3>
-<div class="bar" id="keys"></div>
-<textarea id="script" data-k="script" aria-label="Script"></textarea>
-<label>One over per line: over number - balls - bowler name. Example: 1 - 1,0,4,1,0,1 - Bumrah</label>
-<label>Join with + for combinations: Nb+4, Wd+2, B1, Lb1, RO+1 (run out after 1 run), RON (non-striker run out), Wd+Ws (stumped off a wide). Wb bowled, Wc caught, Wl LBW, Ws stumped, Wh hit wicket.</label>
-<div id="box2"><h3>2nd innings script (write it now)</h3><textarea data-k="script2" aria-label="2nd innings script"></textarea>
-<label>2nd innings bowlers (from the team batting first), one name per line in bowling order</label><textarea data-k="bowlers2" style="min-height:60px"></textarea></div>
+<h3>Match options</h3>
+<div class="g"><label>Toss won by<select id="tossW" data-k="tossW"></select></label><label>Playing XI before the match<select data-k="showXI"><option value="1">Show</option><option value="0">Skip</option></select></label><label>Scorecards<select data-k="showCards"><option value="1">Show</option><option value="0">Skip</option></select></label></div>
+<p>Keys add to the over box you last clicked.</p><div class="bar" id="keys"></div>
+<div id="grid1"></div><div id="grid2"></div>
+<label>Codes: 0-6, Wd, Nb, B1, Lb1, Wb, Wc, Wl, Ws, Wh, RO. Join with +, for example Nb+4 or RO+1. Separate balls with commas.</label>
 <div id="chk"></div>
 <h3>Teams</h3><div class="g" id="team"></div>
 <div class="bar" id="flags"></div>
-<div id="posbox"><h3>Match position at the start</h3><div class="g" id="pos"></div></div>
+<div id="posbox"><h3>Match position at the start</h3><div class="g" id="pos"></div><label>Bowlers so far: name, overs, runs, wickets (one per line)</label><textarea id="bowlers" data-k="bowlers"></textarea></div>
 <p>OBS Browser source (1366 × 768): <code id="ol"></code></p>
 </div>
 <div id="live" hidden>
-<div class="bar"><button class="p" data-a="run">▶ Run</button><button data-a="pause">Pause</button><button data-a="prev">Back one ball</button><button data-a="next">Next ball</button><button data-a="reset">Reset</button></div>
-<div class="bar">Breaks: <button data-b="drinks">Drinks</button><button data-b="innings">Innings break</button><button data-b="timeout">Strategic time-out</button><span>(Pause ends a break, Run resumes play)</span></div>
+<div class="bar"><button class="p" data-a="run">▶ Run match</button><button data-a="pause">Pause</button><button data-a="reset">Stop and restart</button><b id="now"></b></div>
+<p>Press Run once. Toss, playing XIs, both innings, breaks and scorecards then play by themselves, even if this page is closed.</p>
+<div class="bar">Breaks: <button data-b="drinks">Drinks</button><button data-b="innings">Innings break</button><button data-b="timeout">Strategic time-out</button><span>(these pause the match; Run match carries on)</span></div>
 <label><input type="checkbox" id="drinks" style="width:auto"> Automatic drinks break at halfway (10 and 20 overs, whole innings)</label>
 <div class="bar">Toss: <button id="toss">Show toss</button><button data-win="A"></button><button data-win="B"></button><button data-dec="bat">Chose to bat</button><button data-dec="bowl">Chose to bowl</button></div>
 <div class="bar">Show on screen: <button data-v="xiA">Batting XI</button><button data-v="xiB">Bowling XI</button><button data-v="card1">1st innings scorecard</button><button data-v="card2" id="c2">2nd innings scorecard</button><button data-v="">Hide</button></div>
-<div class="bar"><button id="chase" hidden>Set up the chase from this innings</button></div>
 <h3>Scoreboard colours</h3><div class="bar" id="cols"></div>
 <label>Photo crop for the next uploads <select id="crop"><option value="1">Already head and chest</option><option value="1.6">Half-body photo: zoom to chest</option><option value="2.5">Full-body photo: zoom to chest</option></select></label>
 <div class="sq"><div id="xiA"></div><div id="xiB"></div></div>
-<label>Bowlers, one per line in bowling order: name, overs so far, runs, wickets</label><textarea id="bowlers" data-k="bowlers"></textarea>
 </div>
 <script src="engine.js"></script>
 <script>
@@ -65,6 +64,7 @@ function preset(inn,tot,start,keep){
   var p=[],o=[];for(i=1;i<=11;i++){p.push('Batter '+i);o.push(i<7?'Bowler '+i:'Player '+i)}
   c.xiA=keep&&keep.xiA||p.join('\n');c.xiB=keep&&keep.xiB||o.join('\n');c.pv=keep&&keep.pv||0;c.drinks=keep&&keep.drinks||0;c.brkMin=keep&&keep.brkMin||3;
   if(keep){var x=c.xiB.split('\n');c.bowlers=c.bowlers.split('\n').map(function(l,j){var q=l.split(',');q[0]=x[j]||q[0];return q.join(',')}).join('\n')}
+  c.script2='';c.tossW=keep&&keep.tossW||'';c.showXI=keep&&keep.showXI!==undefined?keep.showXI:1;c.showCards=keep&&keep.showCards!==undefined?keep.showCards:1;
   c.flA=keep&&keep.flA||'';c.flB=keep&&keep.flB||'';c.capA=keep&&keep.capA||'';c.capB=keep&&keep.capB||'';
   if(inn==='2'&&keep&&keep.inn1&&keep.inn1.tot===tot){var d=keep.inn1;c.inn1=d;c.target=d.runs+1;c.fs=d.runs+'-'+d.w;c.fo=d.ov}
   COLS.forEach(function(k){c[k]=keep&&keep[k]||''});
@@ -84,27 +84,43 @@ function layout(){
   choices('tot','Match:',[1,5,10,20].map(function(n){return[n,n===1?'1-1 over (Super Over)':n+'-'+n+' over']}),t,function(v){change(i,v,'full')});
   var names={full:'Whole chase',l2:'Last 2 overs',l5:'Last 5 overs'};
   choices('start','Start from:',starts(t).map(function(s){return[s,names[s]]}),cfg.start,function(v){change(i,t,v)});
-  $('start').hidden=i==='1';$('c2').hidden=i==='1';$('box2').hidden=i!=='1';$('posbox').hidden=cfg.start==='full';
+  $('start').hidden=i==='1';$('c2').hidden=i==='1';$('posbox').hidden=cfg.start==='full';
   Object.keys(CH).forEach(function(k){document.querySelector('[data-f='+k+']').hidden=i==='1'})}
-function check(){
-  var T=tokens(cfg),bad=T.filter(function(x){return !parseBall(x)}),E=balls(cfg),s=simulate(cfg,E.length),q=quota(+cfg.tot),m=[];
-  m.push(s.end?'Script ends: '+s.runs+'-'+s.w+' in '+ovs(s.leg)+' overs. '+s.res:'Script is short: '+s.runs+'-'+s.w+', '+s.rem+' balls still to be written.');
-  if(s.used<E.length)m.push((E.length-s.used)+' balls after the innings ends will be ignored.');
-  if(bad.length)m.push('Not recognised and skipped: '+bad.join(', '));
-  var L=overs(cfg);L.forEach(function(o,j){var legal=o.toks.filter(function(t){var e=parseBall(t);return e&&!e.x}).length,label='Over '+(o.no||j+1);
-    if((o.no||o.name)&&j<L.length-1&&legal!==6)m.push(label+' has '+legal+' legal balls, it needs 6.');
-    if(o.name&&j&&L[j-1].name.toLowerCase()===o.name.toLowerCase())m.push(label+': '+o.name+' also bowled the over before.')});
-  s.bw.forEach(function(x){if(x.b>q*6)m.push(x.n+' bowls more than '+q+' overs.')});
-  m.push('Maximum '+q+(q>1?' overs':' over')+' per bowler, and nobody bowls two overs in a row.');
-  String(cfg.bowlers).split('\n').forEach(function(l){var p=l.split(',');if(pb(p[1])>q*6)m.push(p[0]+' is already over the limit.')});
-  if(pb(cfg.ov)>=cfg.tot*6)m.push('Overs bowled must be less than '+cfg.tot+'.');
-  if(cfg.wk>s.mw-1)m.push('Wickets down must be '+(s.mw-1)+' or fewer.');
-  if(+cfg.tot===1)m.push('Super Over: 2 wickets end the innings, so only 3 batters are needed. If the scores are level, play another Super Over.');
-  if(String(cfg.inn)==='2'&&+cfg.runs>=+cfg.target)m.push('Runs now must be below the target.');
-  if(String(cfg.inn)==='1'&&String(cfg.script2||'').trim()){var d=chaseCfg(),e=balls(d),r=simulate(d,e.length),wrong=tokens(d).filter(function(x){return !parseBall(x)});
-    m.push('2nd innings (target '+d.target+'): '+(r.end?r.runs+'-'+r.w+' in '+ovs(r.leg)+' overs. '+r.res:'script is short, '+r.rem+' balls still to be written.'));
-    if(wrong.length)m.push('2nd innings codes not recognised: '+wrong.join(', '));if(r.used<e.length)m.push((e.length-r.used)+' balls in the 2nd script come after the match ends.')}
-  $('chk').textContent=m.join('\n');$('chase').hidden=!(String(cfg.inn)==='1'&&s.end);$('chase').textContent=String(cfg.script2||'').trim()?'Start the 2nd innings':'Set up the chase from this innings'}
+function rowsOf(){return cfg.start==='l2'?2:cfg.start==='l5'?5:+cfg.tot}
+// One row per over: {b: balls, n: bowler}
+function readRows(key){var n=rowsOf(),first=+cfg.tot-n+1,R=[],loose=[],i;for(i=0;i<n;i++)R.push({b:'',n:''});
+  String(cfg[key]||'').split('\n').forEach(function(l){l=l.trim();if(!l)return;var m=/^(\d+)\s*[-–—:]\s*/.exec(l);if(m)l=l.slice(m[0].length);
+    var d=/\s*[-–—]\s*/.exec(l),name=d?l.slice(d.index+d[0].length).trim():'',b=(d?l.slice(0,d.index):l).trim();
+    if(m){var r=R[+m[1]-first];if(r){r.b=b;r.n=name}return}
+    var cur=[],legal=0;b.split(/[\s,]+/).filter(Boolean).forEach(function(t){cur.push(t);var e=parseBall(t);if(e&&!e.x)legal++;if(legal===6){loose.push({b:cur.join(','),n:name});cur=[];legal=0}});if(cur.length)loose.push({b:cur.join(','),n:name})});
+  loose.forEach(function(x,j){if(R[j]&&!R[j].b)R[j]=x});return R}
+function writeRows(key,R){var first=+cfg.tot-rowsOf()+1;cfg[key]=R.map(function(r,i){return r.b.trim()||r.n?(first+i)+' - '+r.b.trim()+' - '+r.n:''}).filter(Boolean).join('\n')}
+var lastBox=null;
+function grid(box,key,team,side,title){var el=$(box),R=readRows(key),first=+cfg.tot-rowsOf()+1,names=xi(cfg,side).map(function(v){return v.trim()}).filter(Boolean);
+  el.textContent='';var h=document.createElement('h3');h.textContent=title;el.appendChild(h);
+  var fill=document.createElement('button');fill.textContent='Auto-fill bowlers';fill.onclick=function(){var b=(names.length>6?names.slice(6):names).slice(0,5);R.forEach(function(r,i){r.n=b[i%b.length]||''});writeRows(key,R);grid(box,key,team,side,title);edited()};el.appendChild(fill);
+  var t=document.createElement('table');t.className='ovt';t.innerHTML='<tr><th>Over</th><th>Balls</th><th>Bowler</th><th>Score</th></tr>';
+  R.forEach(function(r,i){var tr=t.insertRow();tr.insertCell().textContent=first+i;
+    var inp=document.createElement('input');inp.value=r.b;inp.placeholder='1,0,4,1,0,1';inp.setAttribute('aria-label',title+' over '+(first+i)+' balls');inp.oninput=function(){r.b=inp.value;writeRows(key,R);edited()};inp.onfocus=function(){lastBox=inp};tr.insertCell().appendChild(inp);
+    var sel=document.createElement('select');sel.setAttribute('aria-label',title+' over '+(first+i)+' bowler');[''].concat(names,r.n&&names.indexOf(r.n)<0?[r.n]:[]).forEach(function(v){var o=document.createElement('option');o.value=v;o.textContent=v||'Auto';sel.appendChild(o)});sel.value=r.n;sel.onchange=function(){r.n=sel.value;writeRows(key,R);edited()};tr.insertCell().appendChild(sel);
+    tr.insertCell()});
+  el.appendChild(t)}
+// Checks one innings, marks its rows, and returns what stops it running.
+function checkInnings(c,key,box,label){var R=readRows(key),first=+cfg.tot-rowsOf()+1,q=quota(+cfg.tot),bad=[],warn=[],k=0,done=false,count={},prev='';
+  var rows=$(box).querySelectorAll('tr');
+  R.forEach(function(r,i){var toks=r.b.split(/[\s,]+/).filter(Boolean),ok=toks.filter(parseBall),legal=ok.filter(function(t){return !parseBall(t).x}).length,name=label+' over '+(first+i),tr=rows[i+1],note='',isBad=false;
+    if(done){note=toks.length?'not needed':''}
+    else{k+=ok.length;var s=simulate(c,k);done=s.end;note=s.runs+'-'+s.w;
+      if(ok.length<toks.length){bad.push(name+': unknown code '+toks.filter(function(t){return !parseBall(t)}).join(' '));isBad=true}
+      if(!done&&legal!==6&&c.start==='full'){bad.push(name+' has '+legal+' legal balls, it needs 6.');isBad=true;note+=' ('+legal+'/6)'}
+      if(r.n){count[r.n]=(count[r.n]||0)+1;if(r.n===prev)warn.push(name+': '+r.n+' also bowled the over before.')}prev=r.n}
+    if(tr){tr.className=isBad?'bad':'';tr.cells[3].textContent=note}});
+  Object.keys(count).forEach(function(n){if(count[n]>q)warn.push(label+': '+n+' bowls '+count[n]+' overs, the limit is '+q+'.')});
+  var end=simulate(c,balls(c).length);if(!end.end)bad.push(label+' is not finished: '+end.rem+' balls still to write.');
+  return{bad:bad,warn:warn,sum:label+': '+end.runs+'-'+end.w+' in '+ovs(end.leg)+' overs. '+end.res}}
+function check(){var two=String(cfg.inn)==='1',A=checkInnings(cfg,'script','grid1',two?'1st innings':'Chase'),B=two?checkInnings(chase(cfg),'script2','grid2','2nd innings'):{bad:[],warn:[],sum:''};
+  var all={bad:A.bad.concat(B.bad),warn:A.warn.concat(B.warn)};
+  $('chk').textContent=[A.sum,B.sum].concat(all.bad.slice(0,6),all.bad.length>6?['and '+(all.bad.length-6)+' more']:[],all.warn.slice(0,4)).filter(Boolean).join('\n');return all}
 var photos={},newPhotos=false;
 function key(n){return String(n).trim().toLowerCase()}
 function squads(){[['xiA','Batting XI (batting order)'],['xiB','Bowling XI']].forEach(function(t){var box=$(t[0]),names=xi(cfg,t[0]);box.textContent='';var h=document.createElement('h3');h.textContent=t[1];box.appendChild(h);
@@ -114,6 +130,7 @@ function squads(){[['xiA','Batting XI (batting order)'],['xiB','Bowling XI']].fo
       if(photos[key(old)]&&v){photos[key(v)]=photos[key(old)];delete photos[key(old)];newPhotos=true}
       var ck=t[0]==='xiA'?'capA':'capB';if(old&&cfg[ck]===old)cfg[ck]=v;
       if(t[0]==='xiA')order(cfg);else if(old&&v)cfg.bowlers=cfg.bowlers.split('\n').map(function(l){var q=l.split(',');if(q[0].trim()===old)q[0]=v;return q.join(',')}).join('\n');
+      if(old&&v)['script','script2'].forEach(function(k){cfg[k]=String(cfg[k]||'').split('\n').map(function(l){return l.slice(-old.length-2)==='- '+old?l.slice(0,-old.length)+v:l}).join('\n')});
       show();edited()};
     var f=document.createElement('input');f.type='file';f.accept='image/*';f.setAttribute('aria-label','Photo of player '+(j+1));
     f.onchange=function(){var file=f.files[0];if(!file)return;if(!n.trim()){$('stat').textContent='Type the player name first';return}
@@ -137,38 +154,42 @@ function tossLabels(){document.querySelectorAll('[data-win]').forEach(function(b
 function sendToss(){tossLabels();var msg='Toss is on screen. Press Hide to return to the scoreboard.';
   if(!cfg.capA||!cfg.capB)msg='Toss is on screen. Tick C next to each captain and press Save to show them.';
   if(tossW&&tossD){var first=(tossD==='bat')===(tossW==='A')?cfg.bat:cfg.bowl;if(String(cfg.inn)==='1'&&first!==cfg.bat)msg='Note: Setup has '+cfg.bat+' batting first, but the toss says '+first+'. Change the teams and script in Setup to match.'}
-  push({mode:'idle',idx:K(),view:'toss',win:tossW,dec:tossD},msg)}
+  hold({view:'toss',win:tossW,dec:tossD},msg)}
 $('toss').onclick=function(){tossW='';tossD='';sendToss()};
 document.querySelectorAll('[data-win]').forEach(function(b){b.onclick=function(){tossW=b.dataset.win;sendToss()}});
 document.querySelectorAll('[data-dec]').forEach(function(b){b.onclick=function(){if(!tossW){$('stat').textContent='Choose who won the toss first';return}tossD=b.dataset.dec;sendToss()}});
-function show(){tossLabels();flags();document.querySelectorAll('[data-k]').forEach(function(i){i.value=cfg[i.dataset.k]!==undefined&&cfg[i.dataset.k]!==''?cfg[i.dataset.k]:(COL[i.dataset.k]?COL[i.dataset.k][1]:'')});$('drinks').checked=String(cfg.drinks)==='1';squads();layout();check()}
+function show(){tossLabels();flags();
+  var tw=$('tossW');tw.textContent='';[['','No toss'],['A',cfg.bat],['B',cfg.bowl]].forEach(function(o){var x=document.createElement('option');x.value=o[0];x.textContent=o[1];tw.appendChild(x)});
+  if(cfg.showXI===undefined)cfg.showXI=1;if(cfg.showCards===undefined)cfg.showCards=1;
+  var two=String(cfg.inn)==='1';grid('grid1','script',cfg.bat,'xiB',two?'1st innings: '+cfg.bat+' bat':'Chase');$('grid2').textContent='';if(two)grid('grid2','script2',cfg.bowl,'xiA','2nd innings: '+cfg.bowl+' bat');
+  document.querySelectorAll('[data-k]').forEach(function(i){i.value=cfg[i.dataset.k]!==undefined&&cfg[i.dataset.k]!==''?cfg[i.dataset.k]:(COL[i.dataset.k]?COL[i.dataset.k][1]:'')});$('drinks').checked=String(cfg.drinks)==='1';squads();layout();check()}
 function edited(){tossLabels();dirty=true;check();$('stat').textContent='Unsaved changes'}
 document.addEventListener('input',function(e){var k=e.target.dataset.k;if(k){cfg[k]=e.target.value;edited()}});
-['0','1','2','3','4','6','Wd','Nb','B1','Lb1','Wb','Wc','Wl','Ws','RO','+','Undo'].forEach(function(t){var b=document.createElement('button');b.textContent=t;b.onclick=function(){var s=String(cfg.script).replace(/[\s,]+$/,'');
+['0','1','2','3','4','6','Wd','Nb','B1','Lb1','Wb','Wc','Wl','Ws','RO','+','Undo'].forEach(function(t){var b=document.createElement('button');b.textContent=t;b.onclick=function(){if(!lastBox){$('stat').textContent='Click an over box first';return}var s=lastBox.value.replace(/[\s,]+$/,'');
   if(t==='Undo')s=s.replace(/[^\s,]+$/,'').replace(/[\s,]+$/,'');else if(t==='+')s+='+';else s+=(!s||/\+$/.test(s)?'':',')+t;
-  cfg.script=$('script').value=s;edited()};$('keys').appendChild(b)});
-function chaseCfg(){var f=simulate(cfg,balls(cfg).length),col={};COLS.forEach(function(k){col[k]=cfg[k]});
-  var c=Object.assign(preset('2',+cfg.tot,'full',{bat:cfg.bowl,bowl:cfg.bat,iv:cfg.iv,xiA:cfg.xiB,xiB:cfg.xiA,pv:cfg.pv,flA:cfg.flB,flB:cfg.flA,capA:cfg.capB,capB:cfg.capA,drinks:cfg.drinks,brkMin:cfg.brkMin}),col,{colA:cfg.colB,colB:cfg.colA});
-  c.target=f.runs+1;c.fs=f.runs+'-'+f.w;c.fo=ovs(f.leg);c.script=cfg.script2||'';if(String(cfg.bowlers2||'').trim())c.bowlers=cfg.bowlers2;c.inn1=scorecard(cfg,balls(cfg).length);return c}
-$('chase').onclick=function(){var c=chaseCfg(),ready=balls(c).length>0;
-  if(!confirm(ready?'Start the 2nd innings now? Chasing '+c.target+'.':'Set up the chase of '+c.target+'? Teams swap.'))return;
-  if(!ready){cfg=c;ctl={mode:'idle',idx:0};dirty=true;show();$('stat').textContent='Chase ready. Write the script, then Save.';return}
-  var old=cfg;cfg=c;push({mode:'play',idx:0,i0:0,t0:now()+3000},'2nd innings running',function(){cfg=old});};
+  lastBox.value=s;lastBox.oninput()};$('keys').appendChild(b)});
 function now(){return Date.now()+off}
-function K(){return position(cfg,ctl,now()).k}
+function state(){return ctl.auto?autoState(Object.assign({},cfg),ctl,now()):null}
+function K(){return ctl.auto?0:position(cfg,ctl,now()).k}
+// Stops the clock where it is, optionally with a screen on top.
+function hold(extra,msg){var at=ctl.auto?state().elapsed:0;push(Object.assign({auto:1,mode:'paused',at:at},extra),msg)}
 function push(c,msg,fail){var next=cfg;if(!loaded){$('stat').textContent='Not connected to the server yet. Reload the page.';if(fail){fail();show()}return}
   function post(body){return fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':encodeURIComponent($('pw').value)},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error)})})}
   var first=Promise.resolve();
   if(newPhotos){var keep={};xi(cfg,'xiA').concat(xi(cfg,'xiB'),[cfg.flA||'',cfg.flB||'']).forEach(function(n){if(photos[key(n)])keep[key(n)]=photos[key(n)]});first=post({photos:keep}).then(function(){newPhotos=false;cfg.pv=Date.now()})}
   first.then(function(){return post({cfg:cfg,ctl:c})}).then(function(){ctl=c;dirty=false;$('stat').textContent=msg;if(fail)show()}).catch(function(e){if(fail){fail();show()}$('stat').textContent='Not saved: '+e.message})}
-$('save').onclick=function(){var k=K();push(ctl.mode==='play'?{mode:'play',idx:k,i0:k,t0:now()}:ctl,'Saved')};
-document.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var a=b.dataset.a,n=balls(cfg).length,k=K(),c={mode:'idle',idx:k};
-  if(a==='run'){if(k>=n)k=0;c={mode:'play',idx:k,i0:k,t0:now()+2000}}
-  if(a==='next')c.idx=Math.min(n,k+1);if(a==='prev')c.idx=Math.max(0,k-1);if(a==='reset')c.idx=0;
-  push(c,a==='run'?'Running':'Ball '+c.idx)}});
+$('save').onclick=function(){push(ctl,'Saved')};
+document.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var a=b.dataset.a;
+  if(a==='pause')return hold({},'Paused');
+  if(a==='reset'){if(confirm('Stop the match and go back to the start?'))push({auto:1,mode:'paused',at:0},'Stopped at the start');return}
+  if(ctl.auto&&ctl.mode==='play'&&!ctl.view)return void($('stat').textContent='The match is already running');
+  var c=check();if(c.bad.length)return void($('stat').textContent='Cannot run yet. Fix the problems listed under the overs in Setup: '+c.bad[0]);
+  if(c.warn.length&&!confirm(c.warn.join('\n')+'\n\nRun anyway?'))return;
+  var at=ctl.auto&&ctl.mode==='paused'?+ctl.at||0:0;push({auto:1,mode:'play',t0:now()+2000-at},'Match running')}});
+setInterval(function(){var t='';if(ctl.auto&&cfg){var R=state();t=(ctl.mode==='paused'?'Paused at: ':'Now: ')+R.label}$('now').textContent=t},1000);
 $('drinks').onchange=function(){cfg.drinks=this.checked?1:0;edited()};
-document.querySelectorAll('[data-b]').forEach(function(b){b.onclick=function(){push({mode:'idle',idx:K(),brk:b.dataset.b,until:now()+(+cfg.brkMin||3)*60000},b.textContent+' is on screen')}});
-document.querySelectorAll('[data-v]').forEach(function(b){b.onclick=function(){push({mode:'idle',idx:K(),view:b.dataset.v},b.dataset.v?b.textContent+' is on screen. Press Hide or Run to go back.':'Scoreboard is on screen')}});
+document.querySelectorAll('[data-b]').forEach(function(b){b.onclick=function(){hold({brk:b.dataset.b,until:now()+(+cfg.brkMin||3)*60000},b.textContent+' is on screen')}});
+document.querySelectorAll('[data-v]').forEach(function(b){b.onclick=function(){hold({view:b.dataset.v},b.dataset.v?b.textContent+' is on screen. Press Hide or Run to go back.':'Scoreboard is on screen')}});
 document.querySelectorAll('[data-tab]').forEach(function(b){b.onclick=function(){document.querySelectorAll('[data-tab]').forEach(function(t){var on=t===b;t.setAttribute('aria-pressed',String(on));$(t.dataset.tab).hidden=!on})}});
 $('ol').textContent=location.origin+'/overlay.html';
 cfg=preset('2',20,'full');show();

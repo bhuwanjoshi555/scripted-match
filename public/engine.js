@@ -105,3 +105,43 @@ function position(c,ctl,now){
       if(el<from)v=Math.min(v,h);else if(el<from+len)return{k:h,brk:'drinks',left:from+len-el};else v=ctl.i0+Math.floor((el-len)/iv)}}
   return{k:cl(v)}}
 if(typeof module!=='undefined')module.exports.position=position;
+// ---- Fully automatic match: everything below is worked out from the time Run was pressed.
+// The second innings, built from the first.
+function chase(c){
+  var n=balls(c).length,f=simulate(c,n),x=Object.assign({},c);
+  [['bat','bowl'],['xiA','xiB'],['flA','flB'],['capA','capB'],['colA','colB']].forEach(function(p){x[p[0]]=c[p[1]];x[p[1]]=c[p[0]]});
+  ['stR','stB','stF','stS','nsR','nsB','nsF','nsS','partR','partB','runs','wk'].forEach(function(k){x[k]=0});
+  var a=String(x.xiA||'').split('\n').map(function(v){return v.trim()}).filter(Boolean);if(+c.tot===1)a=a.slice(0,3);
+  x.stN=a[0]||'Batter 1';x.nsN=a[1]||'Batter 2';x.qu=a.slice(2).join(', ');
+  var b=String(x.xiB||'').split('\n').filter(function(v){return v.trim()});
+  x.bowlers=(b.length>6?b.slice(6):b).join('\n')||c.bowlers;
+  x.inn='2';x.start='full';x.ov='0.0';x.lw='-';x.lo='';x.script=c.script2||'';
+  x.target=f.runs+1;x.fs=f.runs+'-'+f.w;x.fo=ovs(f.leg);x.inn1=scorecard(c,n);return x}
+function timeline(c){
+  var T=[],iv=Math.max(1,+c.iv||6)*1000,pause=(c.brkMin===''||c.brkMin===undefined?1:+c.brkMin||0)*60000,two=String(c.inn)==='1',second=two?chase(c):null;
+  function show(label,d,cc,view,idx,extra){if(d>0)T.push({label:label,d:d,make:function(t,now){var s=Object.assign({mode:'idle',auto:1,idx:idx,view:view},extra);if(!view){s.brk='innings';s.until=now+d-t}return{cfg:cc,ctl:s}}})}
+  function innings(label,cc){
+    var used=simulate(cc,balls(cc).length).used,h=0,len=0;
+    if(String(cc.drinks)==='1'&&cc.tot>=10&&cc.start==='full'){while(h<used&&simulate(cc,h).leg<cc.tot*3)h++;if(h>0&&h<balls(cc).length&&h<=used)len=(+cc.brkMin||3)*60000}
+    T.push({label:label,d:used*iv+len+8000,make:function(t,now){return{cfg:cc,ctl:{mode:'play',auto:1,i0:0,t0:now-t}}}});return used}
+  if(c.tossW){var dec=c.tossW==='A'?'bat':'bowl';show('Toss',6000,c,'toss',0,{win:'',dec:''});show('Toss result',8000,c,'toss',0,{win:c.tossW,dec:dec})}
+  if(String(c.showXI)!=='0'){show('Playing XI',10000,c,'xiA',0);show('Playing XI',10000,c,'xiB',0)}
+  var cards=String(c.showCards)!=='0',u=innings(two?'1st innings':'Chase',c),last=c,lu=u;
+  if(two){
+    if(cards)show('1st innings scorecard',15000,c,'card1',u);
+    show('Innings break',pause,c,'',u);
+    lu=innings('2nd innings',second);last=second;
+  }
+  if(cards){if(two)show('Scorecard',15000,second,'card1',lu);show('Scorecard',15000,last,two?'card2':'card1',lu)}
+  T.push({label:'Match over',d:Infinity,make:function(){return{cfg:last,ctl:{mode:'idle',auto:1,idx:lu}}}});
+  return T}
+var tlKey=null,tlVal=null;
+function autoState(c,s,now){
+  if(tlKey!==c){tlKey=c;tlVal=timeline(c)}
+  var el=s.mode==='paused'?+s.at||0:Math.max(0,now-s.t0),i=0,acc=0;
+  while(el-acc>=tlVal[i].d){acc+=tlVal[i].d;i++}
+  var R=tlVal[i].make(el-acc,now);R.label=tlVal[i].label;R.elapsed=el;
+  // A screen or break chosen by hand while paused sits on top.
+  if(s.view||s.brk){var k=position(R.cfg,R.ctl,now).k;R.ctl={mode:'idle',auto:1,idx:k,view:s.view,brk:s.brk,until:s.until,win:s.win,dec:s.dec}}
+  return R}
+if(typeof module!=='undefined'){module.exports.chase=chase;module.exports.timeline=timeline;module.exports.autoState=autoState;module.exports.overs=overs}
