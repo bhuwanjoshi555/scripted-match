@@ -64,7 +64,10 @@ function simulate(c,k){
   }
   var shownB=B||prev;if(!shownB){shownB=B=pick()}
   var rem=max-leg,need=tg-runs,res='',won=false,lost=false,p=50,end=over();
-  if(first1){if(end)res='INNINGS OVER • TARGET '+(runs+1)}
+  if(first1){if(end)res='INNINGS OVER • TARGET '+(runs+1);
+    // Estimate: compare the likely final total with a typical total for this match length.
+    var rate=tot===1?12:tot<=5?10.5:tot<=10?9.5:8.5,par=rate*tot,exp=runs+(end?0:rem*rate/6*(1-w/(mw*1.4)));
+    p=Math.max(1,Math.min(99,Math.round(100/(1+Math.exp(-(exp-par)/(par*.1+3))))))}
   else{won=need<=0;lost=!won&&end;
     var wl=mw-w;
     if(won){res=c.bat+' WON BY '+wl+(wl===1?' WICKET':' WICKETS');p=100}
