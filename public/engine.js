@@ -93,17 +93,28 @@ function scorecard(c,k){
     dnb:xi.filter(function(n){return !seen[n]}),ex:s.ex,fow:s.fow,partial:c.start!=='full',
     bowl:s.bw.filter(function(b){return b.b||b.r}).map(function(b){return[b.n,ovs(b.b),b.m||0,b.r,b.w,b.b?(b.r*6/b.b).toFixed(2):'-']})}}
 if(typeof module!=='undefined')module.exports={scorecard:scorecard,simulate:simulate,parseBall:parseBall};
+// Automatic breaks inside an innings: drinks at halfway, two time-outs in a 20-over match.
+function stops(c){
+  var list=[],tot=+c.tot,n=balls(c).length,h=0;
+  if(c.start!=='full'||tot<10)return list;
+  var want=[];if(String(c.autoDrinks)!=='0')want.push([tot*3,'drinks']);
+  if(tot===20&&String(c.autoTimeout)!=='0')want.push([36,'timeout'],[84,'timeout']);
+  want.sort(function(a,b){return a[0]-b[0]}).forEach(function(w){
+    while(h<n&&simulate(c,h).leg<w[0])h++;
+    if(h>0&&h<n&&!simulate(c,h).end)list.push({h:h,brk:w[1]})});
+  return list}
 // Ball index and break state at a given time.
 function position(c,ctl,now){
   var n=balls(c).length,cl=function(v){return Math.max(0,Math.min(n,v||0))};
   if(ctl.brk)return{k:cl(ctl.idx),brk:ctl.brk,left:ctl.until-now};
   if(ctl.mode!=='play')return{k:cl(ctl.idx)};
-  var iv=Math.max(1,+c.iv||6)*1000,el=Math.max(0,now-ctl.t0),v=ctl.i0+Math.floor(el/iv);
-  if(String(c.drinks)==='1'&&c.tot>=10&&c.start==='full'){
-    var h=0;while(h<n&&simulate(c,h).leg<c.tot*3)h++;
-    if(h>ctl.i0&&h<n){var from=(h-ctl.i0)*iv+4000,len=(+c.brkMin||3)*60000;
-      if(el<from)v=Math.min(v,h);else if(el<from+len)return{k:h,brk:'drinks',left:from+len-el};else v=ctl.i0+Math.floor((el-len)/iv)}}
-  return{k:cl(v)}}
+  var iv=Math.max(1,+c.iv||6)*1000,el=Math.max(0,now-ctl.t0),len=(+c.brkMin||3)*60000,added=0,S=stops(c);
+  for(var i=0;i<S.length;i++){var h=S[i].h;if(h<=ctl.i0)continue;
+    var from=(h-ctl.i0)*iv+4000+added;
+    if(el<from)return{k:cl(Math.min(h,ctl.i0+Math.floor((el-added)/iv)))};
+    if(el<from+len)return{k:h,brk:S[i].brk,left:from+len-el};
+    added+=len}
+  return{k:cl(ctl.i0+Math.floor((el-added)/iv))}}
 if(typeof module!=='undefined')module.exports.position=position;
 // ---- Fully automatic match: everything below is worked out from the time Run was pressed.
 // The second innings, built from the first.
@@ -121,10 +132,10 @@ function timeline(c){
   var T=[],iv=Math.max(1,+c.iv||6)*1000,pause=(c.brkMin===''||c.brkMin===undefined?1:+c.brkMin||0)*60000,two=String(c.inn)==='1',second=two?chase(c):null;
   function show(label,d,cc,view,idx,extra){if(d>0)T.push({label:label,d:d,make:function(t,now){var s=Object.assign({mode:'idle',auto:1,idx:idx,view:view},extra);if(!view){s.brk='innings';s.until=now+d-t}return{cfg:cc,ctl:s}}})}
   function innings(label,cc){
-    var used=simulate(cc,balls(cc).length).used,h=0,len=0;
-    if(String(cc.drinks)==='1'&&cc.tot>=10&&cc.start==='full'){while(h<used&&simulate(cc,h).leg<cc.tot*3)h++;if(h>0&&h<balls(cc).length&&h<=used)len=(+cc.brkMin||3)*60000}
+    var used=simulate(cc,balls(cc).length).used,len=stops(cc).filter(function(x){return x.h<used}).length*(+cc.brkMin||3)*60000;
     T.push({label:label,d:used*iv+len+8000,make:function(t,now){return{cfg:cc,ctl:{mode:'play',auto:1,i0:0,t0:now-t}}}});return used}
-  if(c.tossW){var dec=c.tossW==='A'?'bat':'bowl';show('Toss',6000,c,'toss',0,{win:'',dec:''});show('Toss result',8000,c,'toss',0,{win:c.tossW,dec:dec})}
+  var tw=two&&+c.tot>1&&(c.tossW==='A'||c.tossW==='B')?c.tossW:'';
+  if(tw){var dec=tw==='A'?'bat':'bowl';show('Toss',6000,c,'toss',0,{win:'',dec:''});show('Toss result',8000,c,'toss',0,{win:tw,dec:dec})}
   if(String(c.showXI)!=='0'){show('Playing XI',10000,c,'xiA',0);show('Playing XI',10000,c,'xiB',0)}
   var cards=String(c.showCards)!=='0',u=innings(two?'1st innings':'Chase',c),last=c,lu=u;
   if(two){
@@ -138,10 +149,11 @@ function timeline(c){
 var tlKey=null,tlVal=null;
 function autoState(c,s,now){
   if(tlKey!==c){tlKey=c;tlVal=timeline(c)}
-  var el=s.mode==='paused'?+s.at||0:Math.max(0,now-s.t0),i=0,acc=0;
+  // A screen opened by hand during a running match ends at s.until, then the match carries on.
+  var held=s.mode==='play'&&s.until>now,el=s.mode==='paused'||held?+s.at||0:Math.max(0,now-s.t0),i=0,acc=0;
   while(el-acc>=tlVal[i].d){acc+=tlVal[i].d;i++}
   var R=tlVal[i].make(el-acc,now);R.label=tlVal[i].label;R.elapsed=el;
   // A screen or break chosen by hand while paused sits on top.
-  if(s.view||s.brk){var k=position(R.cfg,R.ctl,now).k;R.ctl={mode:'idle',auto:1,idx:k,view:s.view,brk:s.brk,until:s.until,win:s.win,dec:s.dec}}
+  if((held||s.mode==='paused')&&(s.view||s.brk)){var k=position(R.cfg,R.ctl,now).k;R.ctl={mode:'idle',auto:1,idx:k,view:s.view,brk:s.brk,until:s.until,win:s.win,dec:s.dec}}
   return R}
 if(typeof module!=='undefined'){module.exports.chase=chase;module.exports.timeline=timeline;module.exports.autoState=autoState;module.exports.overs=overs}

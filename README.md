@@ -13,6 +13,9 @@ Files: `public/index.html` (control panel), `public/overlay.html` (OBS), `public
 ## Use
 - Control panel: `https://YOUR-PROJECT.vercel.app/`
 - OBS Browser source: `https://YOUR-PROJECT.vercel.app/overlay.html`, 1366 x 768
-- Choose innings, match length and start point, fill in the fields, write the script, enter the password, press Save, then Run.
+- **Match type**: format, teams, players, automatic screens, colours.
+- **Match script**: target, starting position and ball by ball overs.
+- Enter the password and press Save.
+- **During live**: press Run once. Toss, playing XI, innings, breaks and scorecards are automatic. The other buttons are optional.
 
 The overlay checks the server about every 1.5 seconds while open (the panel preview does too). Check your Upstash free limits.
