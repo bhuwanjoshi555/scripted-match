@@ -47,10 +47,6 @@
 .ring{position:absolute;left:0;top:0;width:100%;height:100%;padding:9px;overflow:hidden;background:#ffffff40;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 .ring.left{border-radius:16px 0 0 16px}.ring.right{border-radius:0 16px 16px 0}
 .ring i{position:absolute;left:-70px;top:-50px;width:300px;height:300px;background:conic-gradient(#fff 0deg 70deg,#fff0 130deg 180deg,#fff 180deg 250deg,#fff0 310deg 360deg);animation:ring 2.5s linear infinite}@keyframes ring{to{transform:rotate(360deg)}}
-.flag{width:300px;background:none}.flag.left{justify-content:flex-start;-webkit-mask-image:linear-gradient(90deg,#000 45%,#0000);mask-image:linear-gradient(90deg,#000 45%,#0000)}
-.flag.right{justify-content:flex-end;-webkit-mask-image:linear-gradient(270deg,#000 45%,#0000);mask-image:linear-gradient(270deg,#000 45%,#0000)}.flag img{flex:none}
-.ring{border-radius:16px}.ring i{left:50%;top:50%;margin:-300px;width:600px;height:600px}
-#ov .bl .t{text-shadow:0 2px 3px #000,0 0 14px #000c}
 </style></head><body><div id="ov"></div><div id="fx"></div>
 <script src="engine.js"></script>
 <script>
@@ -76,7 +72,7 @@ var x=d.ex,tx=x.wd+x.nb+x.b+x.lb;
 return '<div class="a full sc"><h1>'+(no===1?'1ST':'2ND')+' INNINGS • '+E(d.team)+' '+E(d.runs)+'-'+E(d.w)+' ('+E(d.ov)+' OV)</h1><table class="bt">'+row(['BATTER','DISMISSAL','R','B','4s','6s','SR'],'hd')+d.rows.map(function(r){return row([nm(r[0],d.cap),E(r[1]),E(r[2]),E(r[3]),E(r[4]),E(r[5]),+r[3]?(r[2]*100/r[3]).toFixed(1):'-'])}).join('')+'</table><div>Extras '+tx+' (wd '+x.wd+', nb '+x.nb+', b '+x.b+', lb '+x.lb+')'+(d.partial?' • details from the start point only':'')+'</div>'+(d.dnb.length?'<div class="sm2">Yet to bat: '+d.dnb.map(E).join(', ')+'</div>':'')+(d.fow.length?'<div class="sm2">Fall: '+d.fow.map(E).join(' • ')+'</div>':'')+'<table class="bo">'+row([E(d.opp)+' BOWLING','O','M','R','W','ECON'],'hd')+d.bowl.map(function(r){return row([nm(r[0],d.ocap)].concat(r.slice(1).map(E)))}).join('')+'</table></div>'}
 function view(v,k){if(v==='xiA')return xiView('xiA',cfg.bat,cfg.capA,'colA');if(v==='xiB')return xiView('xiB',cfg.bowl,cfg.capB,'colB');
 if(v==='card1')return cardView(String(cfg.inn)==='1'?scorecard(cfg,k):cfg.inn1,1);if(v==='card2'&&String(cfg.inn)==='2')return cardView(scorecard(cfg,k),2);return ''}
-function flag(k,name,side){var u=photo(String(cfg[k]||'-'));return '<div class="flag '+side+'" style="'+side+':0">'+(u?'<img src="'+u+'" alt="">':'<span style="margin:0 40px">'+name.replace(/&#\d+;/g,'').split(' ').map(function(w){return w[0]||''}).join('').slice(0,3)+'</span>')+'</div><div class="ring"><i></i></div>'}
+function flag(k,name,side){var u=photo(String(cfg[k]||'-'));return '<div class="flag" style="'+side+':0">'+(u?'<img src="'+u+'" alt="">':name.replace(/&#\d+;/g,'').split(' ').map(function(w){return w[0]||''}).join('').slice(0,3))+'<div class="ring '+side+'"><i></i></div></div>'}
 function brk(type,left,s,c){var t=Math.max(0,Math.ceil(left/1000)),title={drinks:'DRINKS BREAK',innings:'INNINGS BREAK',timeout:'STRATEGIC TIME-OUT'}[type];if(!title)return '';
 var time=left>0?Math.floor(t/60)+':'+('0'+t%60).slice(-2):'PLAY RESUMES SOON';
 return '<div class="a brk"><div style="font-size:70px;color:#cfefff">'+title+'</div><div style="font-size:54px">'+c.bat+' '+s.runs+'-'+s.w+' <span style="font-size:34px">('+ovs(s.leg)+' OVERS)</span></div><div style="font-size:38px">'+(s.first?(s.end?c.bowl+' NEED '+(s.runs+1)+' TO WIN':'PROJECTED SCORE '+s.proj):s.res||c.bat+' NEED '+s.need+' FROM '+s.rem+' BALLS')+'</div>'+(isNaN(t)?'':'<div style="font-size:80px;color:#35e06f">'+time+'</div>')+'</div>'}
